@@ -1,0 +1,219 @@
+<div class="parallax-page">
+  <div class="lava-container">
+    <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+    <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+    <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+  </div>
+
+  <div *ngIf="loading" class="loading-screen animate-fade-in">
+    <div class="spinner-border text-white" role="status"></div>
+    <p>Carregando atendimento...</p>
+  </div>
+
+  <div class="product-page-container animate-slide-up" *ngIf="atendimento && !loading">
+    <div class="nav-top">
+      <div class="left-nav">
+        <a (click)="goBack()" class="back-link">
+          <i class="bi bi-arrow-left-short"></i> VOLTAR
+        </a>
+      </div>
+      <div class="action-buttons">
+        <button class="btn-action-sm"
+                (click)="censurarDados = !censurarDados"
+                [class.active]="censurarDados"
+                [title]="censurarDados ? 'Mostrar Dados' : 'Censurar para Impressão'">
+          <i class="bi" [class.bi-eye-slash-fill]="censurarDados" [class.bi-eye-fill]="!censurarDados"></i>
+          <span class="d-none d-md-inline ms-2">{{ censurarDados ? 'Censurado' : 'Censurar' }}</span>
+        </button>
+        <button class="btn-action-sm" (click)="imprimir()" title="Imprimir Relatório">
+          <i class="bi bi-printer-fill"></i>
+          <span class="d-none d-md-inline ms-2">Imprimir</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="product-grid">
+      <aside class="product-gallery">
+        <div class="sticky-gallery">
+          <div class="main-image-wrapper date-visual animate-zoom-in">
+            <div class="floating-status" [ngClass]="getStatusClass(atendimento.status)">
+              <span class="dot"></span> {{ getStatusLabel(atendimento.status) }}
+            </div>
+            <div class="date-card-big">
+              <span class="day">{{ atendimento.dataHora | date:'dd' }}</span>
+              <span class="month">{{ atendimento.dataHora | date:'MMMM' : '' : 'pt-BR' | uppercase }}</span>
+              <span class="year">{{ atendimento.dataHora | date:'yyyy' }}</span>
+            </div>
+          </div>
+
+          <div class="stats-row animate-stagger-1">
+            <div class="stat-card full-width">
+              <div class="icon-box"><i class="bi bi-clock-history"></i></div>
+              <div class="info">
+                <span class="val">{{ atendimento.dataHora | date:'HH:mm' }}</span>
+                <span class="lbl">Horário do Agendamento</span>
+              </div>
+            </div>
+            <div class="stat-card full-width" *ngIf="atendimento.dataHoraConclusao && atendimento.status !== 'AGENDADO'">
+              <div class="icon-box"><i class="bi bi-check2-circle"></i></div>
+              <div class="info">
+                <span class="val">{{ atendimento.dataHoraConclusao | date:'dd/MM/yyyy HH:mm' }}</span>
+                <span class="lbl">Concluído em</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="glass-content">
+        <header class="info-header animate-stagger-2">
+          <div class="brand-line">
+            <span class="brand-tag">ATENDIMENTO</span>
+            <span class="matricula-tag" *ngIf="atendimento.privado"><i class="bi bi-lock-fill"></i> PRIVADO</span>
+          </div>
+          <h1 class="product-title">{{ atendimento.nomeAluno || 'Aluno não informado' }}</h1>
+          <h2 class="product-subtitle">
+            <span class="highlight">{{ atendimento.nomeTipoAtendimento }}</span> com {{ responsaveisResumo }}
+          </h2>
+
+          <div class="main-actions">
+            <button *ngIf="atendimento.status === 'AGENDADO'"
+                    class="btn-primary-glow"
+                    (click)="onRealizar()"
+                    [disabled]="processing">
+              <i class="bi bi-check2-circle"></i> REGISTRAR REALIZAÇÃO
+            </button>
+
+            <button *ngIf="canEditarAgendamento"
+                    class="btn-secondary-glass"
+                    (click)="onEdit()"
+                    [disabled]="processing">
+              <i class="bi bi-pencil"></i> EDITAR
+            </button>
+
+            <button *ngIf="!isCoordenadorCurso"
+                    class="btn-icon-glass delete"
+                    (click)="onDelete()"
+                    [disabled]="processing"
+                    title="Excluir">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </header>
+
+        <div class="product-specs animate-stagger-3">
+          <h3 class="spec-title">SOBRE A DEMANDA</h3>
+
+          <div class="text-block glass-card mb-4" *ngIf="atendimento.descricao && atendimento.status !== 'AGENDADO'">
+            <label><i class="bi bi-text-paragraph"></i> Relato da Realização</label>
+            <p>{{ atendimento.descricao }}</p>
+          </div>
+
+          <div class="text-block glass-card mb-4" *ngIf="atendimento.observacoes">
+            <label><i class="bi bi-journal-text"></i> Motivo do Agendamento</label>
+            <p>{{ atendimento.observacoes }}</p>
+          </div>
+
+          <div *ngIf="!atendimento.descricao && !atendimento.observacoes" class="empty-msg">
+            Nenhuma descrição registrada.
+          </div>
+
+          <div class="text-block glass-card mt-4" *ngIf="atendimento.nomeArquivo || atendimento.nomeArquivoOriginal">
+            <label><i class="bi bi-paperclip"></i> Anexo</label>
+            <div class="file-chip">
+                <i class="bi bi-file-earmark-text"></i>
+                <span>{{ atendimento.nomeArquivo || atendimento.nomeArquivoOriginal }}</span>
+                <button class="btn-sm-download" (click)="downloadArquivo()">Baixar</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="showDeleteModal" (click)="cancelDelete()">
+    <div class="modal-confirm" (click)="$event.stopPropagation()">
+      <div class="modal-icon">
+        <i class="bi bi-trash3-fill"></i>
+      </div>
+      <h3>Excluir Atendimento?</h3>
+      <p>
+        Você tem certeza que deseja excluir este agendamento?<br>
+        Esta ação não pode ser desfeita.
+      </p>
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="cancelDelete()">Cancelar</button>
+        <button class="btn-confirm" (click)="confirmDelete()">Sim, Excluir</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="print-container d-none d-print-block" *ngIf="atendimento">
+  <header class="print-header text-center mb-4">
+    <div class="logos">
+      <img src="assets/CEFET-MG_simplificada-positivo.webp" alt="Logo CEFET-MG">
+      <img src="assets/NAAPI-TM_positivo.png" alt="Logo NAAPI">
+    </div>
+    <div class="header-titles">
+      <h1>Registro de Atendimento</h1>
+      <h2>CEFET-MG - Campus Timóteo | NAAPI Timóteo</h2>
+      <div class="meta-info">Gerado em: {{ dataAtual | date:'dd/MM/yyyy HH:mm' }}</div>
+    </div>
+  </header>
+
+  <div class="print-body">
+    <section class="section-box identification">
+      <h3 class="box-title">Dados do Agendamento</h3>
+      <div class="info-grid">
+        <div class="grid-item double">
+          <label>Estudante</label>
+          <span class="dados-destaque" [class.empty-field]="!censurarDados && !atendimento.nomeAluno">
+            {{ censurarDados ? mascararNome(atendimento.nomeAluno) : (atendimento.nomeAluno || 'Não informado') }}
+          </span>
+        </div>
+
+        <div class="grid-item">
+          <label>Status</label>
+          <span>{{ getStatusLabel(atendimento.status) }}</span>
+        </div>
+
+        <div class="grid-item">
+          <label>Responsáveis</label>
+          <span [class.empty-field]="!censurarDados && responsaveisResumo === 'Não informado'">
+            {{ censurarDados ? mascararNome(responsaveisResumo) : responsaveisResumo }}
+          </span>
+        </div>
+
+        <div class="grid-item">
+          <label>Data</label>
+          <span class="dados-destaque">{{ atendimento.dataHora | date:'dd/MM/yyyy' }}</span>
+        </div>
+
+        <div class="grid-item">
+          <label>Horário</label>
+          <span>{{ atendimento.dataHora | date:'HH:mm' }}</span>
+        </div>
+
+        <div class="grid-item full-width">
+          <label>Tipo / Modalidade</label>
+          <span [class.empty-field]="!atendimento.nomeTipoAtendimento">{{ atendimento.nomeTipoAtendimento || 'Não informado' }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-box">
+      <h3 class="box-title">Descrição / Relato</h3>
+      <div class="text-content" [class.empty]="!atendimento.descricao">
+        {{ atendimento.descricao || 'Nenhuma descrição detalhada foi registrada para este atendimento.' }}
+      </div>
+    </section>
+
+    <section class="section-box">
+      <h3 class="box-title">Observações / Motivo</h3>
+      <div class="text-content" [class.empty]="!atendimento.observacoes">
+        {{ atendimento.observacoes || 'Nenhuma observação registrada.' }}
+      </div>
+    </section>
+  </div>
+</div>

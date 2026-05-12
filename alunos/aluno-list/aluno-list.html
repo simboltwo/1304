@@ -1,0 +1,221 @@
+<div class="parallax-page">
+  <header class="hero-fixed">
+    <div class="lava-container">
+      <div class="blob-lava blob-1"
+           [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+      <div class="blob-lava blob-2"
+           [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+      <div class="blob-lava blob-3"
+           [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+    </div>
+    <div class="hero-content container">
+      <div class="hero-text animate-up">
+        <span class="hero-tag">Gestão Acadêmica</span>
+        <h1 class="display-title">DISCENTES</h1>
+        <p class="hero-subtitle">Base ativa com <strong>{{ allAlunos.length }} discentes</strong>.</p>
+      </div>
+    </div>
+    <div class="scroll-indicator animate-bounce">
+      <span class="mouse"><span class="wheel"></span></span>
+      <p>Role para ver</p>
+    </div>
+  </header>
+
+  <div class="scroll-container">
+    <div class="hero-spacer"></div>
+
+    <main class="content-sheet">
+      <div class="sticky-toolbar-wrapper">
+        <div class="glass-toolbar">
+
+          <div class="toolbar-start">
+            <div class="search-group">
+              <i class="bi bi-search"></i>
+              <input type="text" [formControl]="searchControl" placeholder="Buscar aluno...">
+            </div>
+          </div>
+
+          <div class="toolbar-end">
+            <button class="btn-clean" (click)="clearFilters()" *ngIf="hasActiveFilters()">
+              Limpar Filtros
+            </button>
+
+            <div class="filter-actions-row">
+              <div class="dropdown custom-dropdown" #tipoDropdownRef>
+                <button class="btn-filter" (click)="toggleTipoDropdown()" [class.active]="!!tipoAlunoControl.value">
+                  <span>{{ getTipoFiltroLabel() }}</span>
+                  <i class="bi bi-chevron-down small ms-1"></i>
+                </button>
+                <div class="dropdown-menu-custom shadow-lg" [class.show]="tipoDropdownOpen" (click)="$event.stopPropagation()">
+                  <div class="scroll-area">
+                    <label class="dropdown-item" (click)="selectTipoAluno('')">
+                      <input type="checkbox" [checked]="!tipoAlunoControl.value">
+                      <span>Todos os Tipos</span>
+                    </label>
+                    <label class="dropdown-item" (click)="selectTipoAluno('GRADUACAO')">
+                      <input type="checkbox" [checked]="tipoAlunoControl.value === 'GRADUACAO'">
+                      <span>Graduação</span>
+                    </label>
+                    <label class="dropdown-item" (click)="selectTipoAluno('TECNICO')">
+                      <input type="checkbox" [checked]="tipoAlunoControl.value === 'TECNICO'">
+                      <span>Técnico</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dropdown custom-dropdown" #estruturaDropdownRef>
+                <button class="btn-filter" (click)="toggleEstruturaDropdown()" [class.active]="!!estruturaControl.value">
+                  <span>{{ getEstruturaFiltroLabel() }}</span>
+                  <i class="bi bi-chevron-down small ms-1"></i>
+                </button>
+                <div class="dropdown-menu-custom shadow-lg" [class.show]="estruturaDropdownOpen" (click)="$event.stopPropagation()">
+                  <div class="scroll-area">
+                    <label class="dropdown-item" (click)="selectEstrutura('')">
+                      <input type="checkbox" [checked]="!estruturaControl.value">
+                      <span>Todos</span>
+                    </label>
+                    <label class="dropdown-item" *ngFor="let opt of estruturaOptions" (click)="selectEstrutura(opt.value)">
+                      <input type="checkbox" [checked]="estruturaControl.value === opt.value">
+                      <span>{{ opt.label }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dropdown custom-dropdown filter-curso" #dropdownRef *ngIf="canFilterCursos">
+                <button class="btn-filter" (click)="toggleDropdown()" [class.active]="selectedCursos.size > 0">
+                  <span>{{ selectedCursos.size > 0 ? selectedCursos.size + ' Selecionados' : 'Cursos' }}</span>
+                  <i class="bi bi-chevron-down small ms-1"></i>
+                </button>
+                <div class="dropdown-menu-custom shadow-lg" [class.show]="dropdownOpen" (click)="$event.stopPropagation()">
+                  <div class="dropdown-search">
+                    <input [formControl]="cursoSearchControl" placeholder="Filtrar na lista...">
+                  </div>
+                  <div class="scroll-area">
+                    <label class="dropdown-item">
+                      <input type="checkbox" [checked]="selectedCursos.size === 0" (change)="toggleAllCursos()">
+                      <span>Todos os Cursos</span>
+                    </label>
+                    <label *ngFor="let curso of filteredDropdownCursos" class="dropdown-item">
+                      <input type="checkbox" [checked]="selectedCursos.has(curso.nome)" (change)="toggleFilterCurso(curso.nome)">
+                      <span>{{ curso.nome }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <a routerLink="/alunos/novo" class="btn-new" *ngIf="!isProfessor">
+                <i class="bi bi-plus-lg"></i>
+                <span class="d-none d-md-inline">Novo Aluno</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="status-pills">
+            <button class="pill-btn" [class.active]="selectedStatus.size === 0" (click)="resetStatusFilters()">Todos</button>
+            <button class="pill-btn" [class.active]="selectedStatus.has('ATIVO')" (click)="toggleFilterStatus('ATIVO')">Ativos</button>
+            <button class="pill-btn" [class.active]="selectedStatus.has('ACOMPANHAMENTO')" (click)="toggleFilterStatus('ACOMPANHAMENTO')">Acompanhamento</button>
+            <button class="pill-btn" [class.active]="selectedPrioridades.has('BAIXA')" (click)="toggleFilterPrioridade('BAIXA')">Baixa</button>
+            <button class="pill-btn" [class.active]="selectedPrioridades.has('MEDIA')" (click)="toggleFilterPrioridade('MEDIA')">Média</button>
+            <button class="pill-btn" [class.active]="selectedPrioridades.has('ALTA')" (click)="toggleFilterPrioridade('ALTA')">Alta</button>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="student-grid container">
+        <a *ngFor="let aluno of visibleAlunos; let i = index"
+          [routerLink]="['/alunos', getAlunoSlug(aluno)]"
+          class="student-card"
+          [style.animation-delay]="(i * 50) + 'ms'">
+          <div class="card-inner">
+            <div class="card-header">
+              <div class="avatar-wrapper">
+                <img *ngIf="aluno.foto || aluno.fotoUrl"
+                     [src]="aluno.fotoUrl || aluno.foto"
+                     [alt]="aluno.nome" loading="lazy">
+                <div *ngIf="!aluno.foto && !aluno.fotoUrl" class="avatar-initials">
+                  {{ getInitials(aluno.nome) }}
+                </div>
+              </div>
+              <div class="badges-container">
+                <div *ngIf="aluno.diagnosticos && aluno.diagnosticos.length > 0"
+                     class="priority-tag diagnostico"
+                     title="Diagnósticos">
+                  <i class="bi bi-person-bounding-box"></i>
+                  {{ getSiglasDiagnosticos(aluno) }}
+                </div>
+                <span *ngIf="(!aluno.diagnosticos || aluno.diagnosticos.length === 0)"
+                      class="status-pill"
+                      [ngClass]="{
+                        'ativo': aluno.status === 'ATIVO',
+                        'acompanhamento': aluno.emAcompanhamento,
+                        'inativo': aluno.status !== 'ATIVO' && !aluno.emAcompanhamento
+                      }">
+                  {{ aluno.emAcompanhamento ? 'ACOMPANHAMENTO' : (aluno.status || 'Inativo') }}
+                </span>
+                <div *ngIf="aluno.prioridade === 'ALTA'" class="priority-tag high" title="Prioridade Alta">
+                  <i class="bi bi-exclamation-circle-fill"></i> Alta
+                </div>
+                <div *ngIf="aluno.prioridade === 'MEDIA'" class="priority-tag medium" title="Prioridade Média">
+                  <i class="bi bi-exclamation-triangle-fill"></i> Média
+                </div>
+                <div *ngIf="aluno.prioridade === 'BAIXA'" class="priority-tag low" title="Prioridade Baixa">
+                  <i class="bi bi-emoji-smile"></i> Baixa
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="name" [title]="aluno.nome">{{ aluno.nome }}</h3>
+              <div class="course-wrapper">
+                <div class="icon-box">
+                  <i class="bi bi-mortarboard-fill"></i>
+                </div>
+                <div class="course-texts">
+                  <span class="primary-course"
+                        [title]="aluno.curso?.nome || aluno.nomeCurso">
+                    {{ aluno.curso?.nome || aluno.nomeCurso || 'Curso não informado' }}
+                  </span>
+                  <span *ngIf="aluno.nomeCursoSecundario && aluno.tipoAluno !== 'TECNICO'"
+                        class="secondary-course"
+                        [title]="aluno.nomeCursoSecundario">
+                    {{ aluno.nomeCursoSecundario }}
+                  </span>
+                </div>
+              </div>
+              <div class="academy-meta">
+                <span class="meta-pill type">{{ getTipoAlunoLabel(aluno) }}</span>
+                <span class="meta-pill structure" [title]="getEstruturaAcademicaLabel(aluno)">
+                  {{ getEstruturaAcademicaLabel(aluno) }}
+                </span>
+              </div>
+            </div>
+            <div class="card-footer">
+              <div class="info-group">
+                <span class="label">Matrícula</span>
+                <span class="value">{{ aluno.matricula || '---' }}</span>
+              </div>
+              <div class="arrow-btn">
+                <i class="bi bi-arrow-right"></i>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="list-footer" *ngIf="visibleAlunos.length < filteredAlunos.length">
+        <button class="btn-load-more" (click)="loadMore()" [disabled]="isLoadingMore">
+          {{ isLoadingMore ? 'Carregando...' : 'Carregar Mais' }}
+        </button>
+        <div *ngIf="filteredAlunos.length === 0" class="empty-state animate-up">
+          <div class="empty-icon"><i class="bi bi-search"></i></div>
+          <h3>Nenhum resultado</h3>
+          <p>Tente ajustar os filtros selecionados.</p>
+          <button class="btn-reset" (click)="clearFilters()">Limpar tudo</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+

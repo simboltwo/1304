@@ -1,0 +1,172 @@
+<div class="system-ticker-wrapper">
+  @if (notifications$ | async; as notes) {
+    <div class="ticker-content">
+      @for (note of notes; track $index) {
+        <span class="note-item">{{ note }}</span>
+        <span class="divider">&bull;</span>
+      }
+      @for (note of notes; track $index) {
+        <span class="note-item">{{ note }}</span>
+        <span class="divider">&bull;</span>
+      }
+      @if ((notes?.length || 0) === 0) {
+        <span class="note-item">Bem-vindo ao Sistema NAAPI</span>
+      }
+    </div>
+  }
+</div>
+<header class="app-header">
+  <nav class="nav-container">
+    <a routerLink="/inicio" class="brand-link">
+      <img src="assets/CEFET-MG_simplificada-positivo-pequena.webp" alt="CEFET-MG" class="logo-cefet">
+      <img src="assets/NAAPI-TM_positivo.png" alt="NAAPI" class="logo-naapi">
+    </a>
+    <div class="desktop-links d-none d-lg-flex">
+      @if (canViewDashboard) {
+        <a routerLink="/inicio" routerLinkActive="active" class="nav-item-custom">
+          Dashboard
+        </a>
+      }
+      @if (canViewAlunos) {
+        <a routerLink="/alunos" routerLinkActive="active" class="nav-item-custom">
+          Alunos
+        </a>
+      }
+      @if (canViewAtendimentos) {
+        <a routerLink="/atendimentos" routerLinkActive="active" class="nav-item-custom">
+          Atendimentos
+        </a>
+      }
+      @if (canViewTurmas) {
+        <a routerLink="/turmas" routerLinkActive="active" class="nav-item-custom">
+          Turmas
+        </a>
+      }
+      @if (canManageSystem) {
+        <a routerLink="/gestao" routerLinkActive="active" class="nav-item-custom">
+          Gestão
+        </a>
+      }
+    </div>
+    <div class="actions-area gap-3">
+      @if (canSyncSigaa) {
+        <button class="icon-btn sigaa-btn"
+                data-bs-toggle="tooltip"
+                data-bs-placement="bottom"
+                title="Importar alunos (CSV)"
+                (click)="openSigaaModal()">
+          <i class="bi bi-file-earmark-arrow-up"></i>
+        </button>
+      }
+      @if (usuarioLogado) {
+        <div class="dropdown profile-wrapper" #profileDropdownContainer>
+          <button class="profile-pill-btn"
+                  type="button"
+                  [class.active]="showProfileMenu"
+                  (click)="toggleProfileMenu($event)">
+            <div class="text-group d-none d-md-flex">
+              <span class="user-name">{{ usuarioLogado.nome.split(' ')[0] }}</span>
+              <i class="bi bi-chevron-down arrow-icon" [class.rotated]="showProfileMenu"></i>
+            </div>
+            <div class="avatar-circle">
+              @if (usuarioLogado.fotoUrl) {
+                <img [src]="usuarioLogado.fotoUrl" alt="Foto">
+              } @else {
+                <span>{{ usuarioLogado.nome.charAt(0).toUpperCase() }}</span>
+              }
+            </div>
+          </button>
+          <div class="modern-dropdown-menu" [class.show]="showProfileMenu">
+            <div class="menu-header">
+              <div class="header-avatar">
+                @if (usuarioLogado.fotoUrl) {
+                  <img [src]="usuarioLogado.fotoUrl" alt="Avatar">
+                } @else {
+                  <span>{{ usuarioLogado.nome.charAt(0).toUpperCase() }}</span>
+                }
+              </div>
+              <div class="header-info">
+                <div class="full-name">{{ usuarioLogado.nome }}</div>
+                <div class="user-role">{{ formatarCargo(usuarioLogado.roles[0]) }}</div>
+              </div>
+            </div>
+            <div class="menu-divider"></div>
+            <ul class="menu-list">
+              <li>
+                <a class="menu-item" routerLink="/perfil" (click)="showProfileMenu = false">
+                  <div class="icon-box"><i class="bi bi-person-gear"></i></div>
+                  <span>Minha Conta</span>
+                </a>
+              </li>
+              <li>
+                <a class="menu-item logout-item" (click)="logout()">
+                  <div class="icon-box"><i class="bi bi-box-arrow-right"></i></div>
+                  <span>Sair do Sistema</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      }
+      <button class="mobile-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#naapiOffcanvasMenu">
+        <i class="bi bi-arrow-left-short"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<div class="offcanvas offcanvas-end clean-offcanvas" tabindex="-1" id="naapiOffcanvasMenu">
+  <div class="offcanvas-header mobile-menu-header">
+    <div class="drag-handle" aria-hidden="true"></div>
+    <h5 class="offcanvas-title">MENU</h5>
+  </div>
+  <div class="offcanvas-body d-flex flex-column">
+    <div class="mobile-nav-container">
+      <ul class="mobile-nav-list">
+      <li *ngIf="canViewDashboard">
+        <a routerLink="/inicio" routerLinkActive="active" (click)="closeOffcanvas()" data-bs-dismiss="offcanvas">
+          <i class="bi bi-grid-1x2"></i> Dashboard
+        </a>
+      </li>
+      <li *ngIf="canViewAlunos">
+        <a routerLink="/alunos" routerLinkActive="active" (click)="closeOffcanvas()" data-bs-dismiss="offcanvas">
+          <i class="bi bi-people"></i> Alunos
+        </a>
+      </li>
+      <li *ngIf="canViewAtendimentos">
+        <a routerLink="/atendimentos" routerLinkActive="active" (click)="closeOffcanvas()" data-bs-dismiss="offcanvas">
+          <i class="bi bi-clipboard-check"></i> Atendimentos
+        </a>
+      </li>
+      <li *ngIf="canViewTurmas">
+        <a routerLink="/turmas" routerLinkActive="active" (click)="closeOffcanvas()" data-bs-dismiss="offcanvas">
+          <i class="bi bi-easel"></i> Turmas
+        </a>
+      </li>
+      <li *ngIf="canManageSystem" class="section-title">Administração</li>
+      <li *ngIf="canManageSystem">
+        <a routerLink="/gestao" routerLinkActive="active" (click)="closeOffcanvas()" data-bs-dismiss="offcanvas">
+          <i class="bi bi-gear"></i> Gestão Geral
+        </a>
+      </li>
+      <li *ngIf="canManageUsuarios">
+        <a routerLink="/usuarios" routerLinkActive="active" (click)="closeOffcanvas()" data-bs-dismiss="offcanvas">
+          <i class="bi bi-person-badge"></i> Usuários
+        </a>
+      </li>
+      </ul>
+    </div>
+    <div class="mt-auto pb-4 px-4">
+        @if (usuarioLogado) {
+          <div class="user-mobile-info mb-3">
+              <small class="text-muted d-block mb-1">Olá,</small>
+              <strong>{{ usuarioLogado.nome }}</strong>
+          </div>
+        }
+    </div>
+  </div>
+</div>
+<div class="header-spacer"></div>
+<main class="main-content-area">
+  <router-outlet></router-outlet>
+  <app-sigaa-sync-modal></app-sigaa-sync-modal>
+</main>

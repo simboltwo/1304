@@ -1,0 +1,921 @@
+<div class="lava-container">
+  <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+  <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+  <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+</div>
+<div *ngIf="loading" class="loading-screen animate-fade-in">
+  <div class="spinner-border text-white" role="status"></div>
+  <p>Carregando perfil...</p>
+</div>
+<div class="product-page-container animate-slide-up" *ngIf="aluno && !loading">
+  <div class="nav-top">
+    <a (click)="goBack()" class="back-link">
+      <i class="bi bi-arrow-left-short"></i> VOLTAR
+    </a>
+  </div>
+  <div class="product-grid">
+    <aside class="product-gallery">
+      <div class="sticky-gallery">
+        <div class="main-image-wrapper animate-zoom-in">
+          <div *ngIf="aluno.diagnosticos && aluno.diagnosticos.length > 0" class="floating-status diagnostico">
+            <span class="dot"></span>
+            {{ getSiglasDiagnosticos() }}
+          </div>
+          <div *ngIf="(!aluno.diagnosticos || aluno.diagnosticos.length === 0)"
+               class="floating-status"
+               [ngClass]="getStatusClass(aluno.status)">
+            <span class="dot"></span> {{ aluno.status }}
+          </div>
+          <ng-container *ngIf="!censurarDados">
+            <img *ngIf="aluno.foto || aluno.fotoUrl"
+                 [src]="aluno.fotoUrl || aluno.foto"
+                 [alt]="aluno.nome" class="big-photo">
+            <div *ngIf="!aluno.foto && !aluno.fotoUrl" class="placeholder-photo">
+              <span>{{ getInitials(aluno.nome) }}</span>
+            </div>
+          </ng-container>
+          <div *ngIf="censurarDados" class="placeholder-photo censored">
+            <i class="bi bi-person-slash censored-icon"></i>
+          </div>
+          <div class="image-overlay-actions">
+            <button (click)="censurarDados = !censurarDados"
+                    [title]="censurarDados ? 'Mostrar Dados' : 'Censurar Dados para Impressão'"
+                    class="btn-censor"
+                    [class.censor-active]="censurarDados">
+              <i class="bi" [class.bi-eye-slash-fill]="censurarDados" [class.bi-eye-fill]="!censurarDados"></i>
+            </button>
+            <button (click)="imprimirFicha()" title="Imprimir Ficha"><i class="bi bi-printer"></i></button>
+            <button *ngIf="!isProfessor && !isCoordenadorCurso" [routerLink]="['/alunos', getAlunoSlug(), 'editar']" title="Editar Foto/Dados">
+              <i class="bi bi-camera"></i>
+            </button>
+          </div>
+        </div>
+        <div class="stats-row animate-stagger-1">
+          <div class="stat-card">
+            <div class="icon-box"><i class="bi bi-folder2-open"></i></div>
+            <div class="info"><span class="val">{{ totalLaudos }}</span><span class="lbl">Documentos</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="icon-box"><i class="bi bi-file-earmark-text"></i></div>
+            <div class="info"><span class="val">{{ totalPeis }}</span><span class="lbl">Planos PEI</span></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <main class="glass-content">
+      <header class="info-header animate-stagger-2">
+        <div class="brand-line">
+          <span class="brand-tag">PERFIL DO ESTUDANTE</span>
+          <span class="matricula-tag">MATRÍCULA: {{ censurarDados ? '**********' : aluno.matricula }}</span>
+        </div>
+        <h1 class="product-title">{{ censurarDados ? mascararNome(aluno.nome) : aluno.nome }}</h1>
+        <h2 class="product-subtitle">{{ aluno.nomeCurso }}</h2>
+        <div class="main-actions">
+          <button *ngIf="!isCoordenadorCurso && !isProfessor"
+              [routerLink]="['/alunos', getAlunoSlug(), 'editar']"
+                  class="btn-primary-glow">
+            EDITAR DADOS
+          </button>
+          <button *ngIf="!isProfessor" (click)="novoPei()" class="btn-secondary-glass"><i class="bi bi-plus-lg"></i> NOVO PEI</button>
+        </div>
+      </header>
+      <div class="product-specs animate-stagger-3">
+        <div class="tabs-nav">
+          <button [class.active]="activeTab === 'geral'" (click)="activeTab = 'geral'"><i class="bi bi-person"></i> Pessoal</button>
+          <button [class.active]="activeTab === 'saude'" (click)="activeTab = 'saude'"><i class="bi bi-heart-pulse"></i> Saúde</button>
+          <button [class.active]="activeTab === 'documentos'" (click)="activeTab = 'documentos'"><i class="bi bi-folder"></i> Docs</button>
+          <button *ngIf="!isProfessor" [class.active]="activeTab === 'atendimentos'" (click)="activeTab = 'atendimentos'"><i class="bi bi-clock-history"></i> Histórico</button>
+        </div>
+        <div class="tab-body">
+          <div *ngIf="activeTab === 'geral'" class="animate-fade-in">
+            <h3 class="spec-title">FICHA TÉCNICA</h3>
+            <div class="spec-grid">
+              <div class="spec-item"><label>CPF</label><span class="value">{{ censurarDados ? '***.***.***-**' : (aluno.cpf ? (aluno.cpf | mask: '000.000.000-00') : '—') }}</span></div>
+              <div class="spec-item"><label>NASCIMENTO</label><span class="value">{{ censurarDados ? '**/**/****' : (aluno.dataNascimento | date:'dd/MM/yyyy') }}</span></div>
+              <div class="spec-item"><label>TIPO</label><span class="value">{{ aluno.tipoAluno === 'TECNICO' ? 'Ensino Técnico' : 'Graduação' }}</span></div>
+              <div class="spec-item" *ngIf="aluno.tipoAluno === 'TECNICO'"><label>SÉRIE ATUAL</label><span class="value">{{ aluno.serieAtual || '—' }}</span></div>
+              <div class="spec-item" *ngIf="aluno.tipoAluno !== 'TECNICO'"><label>PERÍODO ATUAL</label><span class="value">{{ aluno.periodoAtual || '—' }}</span></div>
+              <div class="spec-item"><label>ANO DE INGRESSO</label><span class="value">{{ aluno.anoIngresso || '—' }}</span></div>
+              <div class="spec-item" *ngIf="aluno.tipoAluno === 'TECNICO'"><label>TURNO</label><span class="value">{{ aluno.turno || '—' }}</span></div>
+              <div class="spec-item" *ngIf="aluno.tipoAluno !== 'TECNICO'"><label>CURSO SECUNDÁRIO</label><span class="value">{{ aluno.nomeCursoSecundario || '—' }}</span></div>
+              <div class="spec-item full-width">
+                <label>CONTATOS</label>
+                <div class="contact-chips">
+                  <span *ngIf="aluno.email"><i class="bi bi-envelope"></i> {{ censurarDados ? 'Oculto' : aluno.email }}</span>
+                  <span *ngIf="aluno.telefone"><i class="bi bi-whatsapp"></i> {{ censurarDados ? '(XX) X XXXX-XXXX' : (aluno.telefone | mask: '(00) 0000-0000 || (00) 0 0000-0000') }}</span>
+                </div>
+              </div>
+              <div class="spec-item full-width">
+                <label>ENDEREÇO RESIDENCIAL</label>
+                <span class="value">{{ censurarDados ? 'Oculto' : (aluno.enderecoResidencialCompleto || '—') }}</span>
+              </div>
+            </div>
+            <h3 class="spec-title mt-5">RESPONSÁVEIS</h3>
+            <div class="responsaveis-box">
+              <div *ngFor="let resp of aluno.listaResponsaveis" class="resp-line">
+                <div class="resp-avatar">{{ resp.nome.charAt(0) }}</div>
+                <div class="resp-detail"><strong>{{ censurarDados ? 'Responsável' : resp.nome }}</strong><small>{{ resp.parentesco }}</small></div>
+                <div class="resp-contact">{{ censurarDados ? 'Confidencial' : (resp.telefone | mask: '(00) 0000-0000 || (00) 0 0000-0000') }}</div>
+              </div>
+              <p *ngIf="!aluno.listaResponsaveis?.length" class="empty-msg">Nenhum responsável cadastrado.</p>
+            </div>
+            <div class="permission-box mt-3" [class.allowed]="aluno.paisAutorizadosBuscar">
+              <div class="icon-status"><i class="bi" [class.bi-lock-fill]="!aluno.paisAutorizadosBuscar" [class.bi-unlock-fill]="aluno.paisAutorizadosBuscar"></i></div>
+              <span>{{ aluno.paisAutorizadosBuscar ? 'Família Autorizada' : 'Acesso Restrito' }}</span>
+            </div>
+          </div>
+          <div *ngIf="activeTab === 'saude'" class="animate-fade-in">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <h3 class="spec-title mb-0">DIAGNÓSTICOS (CID)</h3>
+              <button *ngIf="!isCoordenadorCurso && !isProfessor" class="btn-link-action" (click)="abrirModal('modalDiagnostico')">ADICIONAR +</button>
+            </div>
+            <div class="tags-collection">
+              <div *ngFor="let diag of aluno.diagnosticos" class="tag-pill">
+                <span class="code">{{ diag.cid }}</span><span class="name">{{ diag.nome }}</span>
+                <button *ngIf="!isCoordenadorCurso && !isProfessor" type="button" class="btn-remove-tag" (click)="iniciarRemocaoDiagnostico(diag, $event)" title="Remover"><i class="bi bi-x"></i></button>
+              </div>
+              <p *ngIf="!aluno.diagnosticos?.length" class="empty-msg">Nenhum diagnóstico registrado.</p>
+            </div>
+            <h3 class="spec-title mt-5">NÍVEL DE PRIORIDADE</h3>
+            <div class="glass-card p-4 prioridade-card">
+              <div *ngIf="!isCoordenadorCurso && !isProfessor" class="custom-dropdown-container" #prioridadeDropdownRef>
+                <div class="dropdown-trigger" (click)="toggleDropdown($event)" [style.background-color]="getPrioridadeAtual().bg" [style.border-color]="getPrioridadeAtual().cor">
+                  <div class="selected-value" [style.color]="getPrioridadeAtual().cor"><i class="bi" [class]="getPrioridadeAtual().icone"></i><span>{{ getPrioridadeAtual().label }}</span></div>
+                  <i class="bi bi-chevron-down dropdown-arrow" [class.rotate]="dropdownAberto" [style.color]="getPrioridadeAtual().cor"></i>
+                </div>
+                <div class="dropdown-menu-custom" [class.show]="dropdownAberto">
+                  <div *ngFor="let op of opcoesPrioridade" class="dropdown-item-custom" (click)="selecionarPrioridade(op.valor)" [class.selected]="aluno.prioridade === op.valor">
+                    <i class="bi" [class]="op.icone" [style.color]="op.cor"></i><span [style.color]="op.cor">{{ op.label }}</span>
+                    <i *ngIf="aluno.prioridade === op.valor" class="bi bi-check-lg ms-auto check-icon"></i>
+                  </div>
+                </div>
+                <button class="btn-save-floating" (click)="salvarPrioridade()" title="Salvar Alteração"><i class="bi bi-check-lg"></i> SALVAR</button>
+              </div>
+              <div *ngIf="isCoordenadorCurso || isProfessor" class="p-2 rounded d-flex align-items-center gap-2" [style.background-color]="getPrioridadeAtual().bg" [style.border]="'1px solid ' + getPrioridadeAtual().cor">
+                <i class="bi" [class]="getPrioridadeAtual().icone" [style.color]="getPrioridadeAtual().cor"></i>
+                <span [style.color]="getPrioridadeAtual().cor" class="fw-bold">{{ getPrioridadeAtual().label }}</span>
+              </div>
+              <p class="small text-muted mt-3 mb-0 d-flex align-items-center gap-2">
+                <i class="bi bi-info-circle"></i>
+                Alunos com prioridade <strong>ALTA</strong> ganham destaque na vitrine inicial.
+              </p>
+            </div>
+
+            <h3 class="spec-title mt-5">FICHA DE ACOMPANHAMENTO INDIVIDUAL</h3>
+            <div class="glass-card p-4 ficha-entry-card">
+              <p class="mb-3 text-muted">
+                Preencha e atualize a Ficha de Acompanhamento Individual em um formulário dedicado, com histórico de versões e exportação em PDF.
+              </p>
+              <div class="d-flex gap-2 flex-wrap">
+                <button class="btn-brand-primary" type="button" (click)="abrirModalFichaAcompanhamento()">
+                  <i class="bi bi-clipboard2-pulse me-1"></i> Abrir Ficha
+                </button>
+                <button class="btn-brand-secondary" type="button" (click)="imprimirFichaAcompanhamento()">
+                  <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+                </button>
+              </div>
+              <div class="ficha-history mt-3" *ngIf="fichaHistorico.length">
+                <h4>Última atualização</h4>
+                <ul>
+                  <li>
+                    <strong>{{ fichaHistorico[0].updatedAt | date:'dd/MM/yyyy HH:mm' }}</strong>
+                    <span> • Versão #{{ fichaHistorico[0].id }}</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="activeTab === 'documentos'" class="animate-fade-in">
+            <ng-container *ngIf="!isCoordenadorCurso && !isProfessor">
+                <div class="upload-area" (click)="abrirModal('modalLaudo')">
+                  <div class="icon-upload"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+                  <div class="text-upload">
+                    <strong>Anexar Documento</strong>
+                    <small>Clique para enviar PDF ou Imagem</small>
+                  </div>
+                </div>
+                <div class="search-bar-container mt-4 mb-2">
+                  <div class="search-input-wrapper">
+                    <i class="bi bi-search search-icon"></i>
+                    <input type="text"
+                           class="form-control-glass"
+                           placeholder="Pesquisar documento por nome ou data..."
+                           [(ngModel)]="buscaDoc">
+                    <button *ngIf="buscaDoc" (click)="buscaDoc = ''" class="btn-clear"><i class="bi bi-x"></i></button>
+                  </div>
+                </div>
+                <div class="file-list" [class.docs-animating]="docsAnimating">
+                  <div *ngFor="let grupo of laudosFiltrados">
+                    <h3 class="spec-title mt-4">{{ grupo.label }}</h3>
+                    <div class="generic-card-row" *ngFor="let doc of grupo.itensExibidos"
+                         [class.item-cancelado]="doc.status === 'CANCELADO'">
+                      <div class="card-icon-box file-type"
+                           [ngClass]="{'status-indicator': doc.status === 'CANCELADO'}"
+                           [style.background-color]="doc.status === 'CANCELADO' ? '#ffebee' : ''"
+                           [style.color]="doc.status === 'CANCELADO' ? '#c62828' : ''"
+                           [style.border-color]="doc.status === 'CANCELADO' ? '#ef9a9a' : ''">
+                        <ng-container *ngIf="doc.status !== 'CANCELADO'">
+                          {{ getFileExtension(doc.nomeArquivo) }}
+                        </ng-container>
+                        <i *ngIf="doc.status === 'CANCELADO'" class="bi bi-x-lg doc-cancel-icon"></i>
+                      </div>
+                      <div class="card-info">
+                        <div class="main-text"
+                             [style.text-decoration]="doc.status === 'CANCELADO' ? 'line-through' : 'none'"
+                             [style.color]="doc.status === 'CANCELADO' ? '#c62828' : ''">
+                          {{ doc.nomeArquivo }}
+                        </div>
+                        <div class="sub-text">
+                          <span *ngIf="doc.status === 'CANCELADO'" class="text-danger fw-bold me-2">CANCELADO • </span>
+                          Emitido em {{ doc.dataEmissao | date:'dd/MM/yyyy' }}
+                        </div>
+                      </div>
+                      <div class="card-actions">
+                        <button class="btn-icon" (click)="visualizarLaudo(doc.id)" title="Visualizar"><i class="bi bi-eye"></i></button>
+                        <button *ngIf="doc.status !== 'CANCELADO'" class="btn-icon delete" (click)="iniciarCancelamentoLaudo(doc)" title="Excluir/Cancelar">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="text-center mt-2 mb-3" *ngIf="grupo.temMais">
+                      <small class="text-muted">Mais {{ grupo.totalItens - grupo.itensExibidos.length }} documentos nesta categoria...</small>
+                    </div>
+                  </div>
+                  <p *ngIf="laudosFiltrados.length === 0" class="empty-msg text-center mt-4">
+                    {{ buscaDoc ? 'Nenhum documento encontrado para a busca.' : 'Nenhum documento encontrado.' }}
+                  </p>
+                  <div class="text-center mt-3" *ngIf="temMaisDocs">
+                    <button class="btn-load-more" (click)="toggleDocs()">
+                      {{ docsExpandidos ? 'Ver Menos' : 'Ver Todos' }} <i class="bi" [class.bi-chevron-down]="!docsExpandidos" [class.bi-chevron-up]="docsExpandidos"></i>
+                    </button>
+                  </div>
+                </div>
+            </ng-container>
+            <h3 class="spec-title mt-5">HISTÓRICO PEI</h3>
+            <div class="pei-list">
+              <div class="generic-card-row" *ngFor="let pei of peis"
+                   [class.item-cancelado]="pei.status === 'CANCELADO'">
+                <div class="card-icon-box status-indicator"
+                     [class.done]="pei.status === 'FINALIZADO'"
+                     [class.pending]="pei.status !== 'FINALIZADO' && pei.status !== 'CANCELADO'"
+                     [class.canceled]="pei.status === 'CANCELADO'"
+                     [style.background-color]="pei.status === 'CANCELADO' ? '#ffebee' : ''"
+                     [style.color]="pei.status === 'CANCELADO' ? '#c62828' : ''"
+                     [style.border-color]="pei.status === 'CANCELADO' ? '#ef9a9a' : ''">
+                  <i *ngIf="pei.status === 'FINALIZADO'" class="bi bi-check-lg"></i>
+                  <i *ngIf="pei.status !== 'FINALIZADO' && pei.status !== 'CANCELADO'" class="bi bi-clock"></i>
+                  <i *ngIf="pei.status === 'CANCELADO'" class="bi bi-x-lg"></i>
+                </div>
+                <div class="card-info">
+                  <div class="main-text"
+                       [style.text-decoration]="pei.status === 'CANCELADO' ? 'line-through' : 'none'"
+                       [style.color]="pei.status === 'CANCELADO' ? '#c62828' : ''">
+                    PEI {{ pei.dataElaboracao | date:'yyyy' }}
+                  </div>
+                  <div class="sub-text">
+                    <span *ngIf="pei.status === 'CANCELADO'" class="text-danger fw-bold me-2">CANCELADO • </span>
+                    Criado em {{ pei.dataElaboracao | date:'dd/MM' }} • {{ pei.status }}
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button *ngIf="pei.status !== 'CANCELADO'" class="btn-download-pill" (click)="downloadPeiPdf(pei.id)"><i class="bi bi-download"></i> PDF</button>
+                  <button *ngIf="pei.status !== 'CANCELADO' && !isProfessor && !isCoordenadorCurso" class="btn-icon delete" (click)="iniciarExclusaoPei(pei)" title="Excluir PEI">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+              <p *ngIf="peis.length === 0" class="empty-msg text-center">Nenhum plano PEI registrado.</p>
+            </div>
+          </div>
+          <div *ngIf="activeTab === 'atendimentos' && !isProfessor" class="animate-fade-in">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <h3 class="spec-title mb-0">HISTÓRICO</h3>
+              <button *ngIf="!isCoordenadorCurso && !isProfessor"
+                      class="btn-link-action"
+                      [routerLink]="['/atendimentos/novo']"
+                      [queryParams]="{ alunoId: aluno.id }">
+                NOVO +
+              </button>
+            </div>
+            <div class="search-bar-container mb-4">
+              <div class="search-input-wrapper">
+                <i class="bi bi-search"></i>
+                <input type="text"
+                       class="form-control-glass"
+                       placeholder="Filtrar por profissional, tipo ou data..."
+                       [(ngModel)]="buscaHistorico">
+                <button *ngIf="buscaHistorico" (click)="buscaHistorico = ''" class="btn-clear"><i class="bi bi-x"></i></button>
+              </div>
+            </div>
+            <div class="atendimentos-list">
+              <div class="generic-card-row" *ngFor="let at of historicoExibido"
+                   [class.item-cancelado]="at.status === 'CANCELADO'">
+                <div class="card-icon-box status-indicator" [ngClass]="getStatusAtendimentoClass(at.status)">
+                  <ng-container *ngIf="at.status !== 'CANCELADO'">
+                    <div class="date-badge">
+                      <span class="date-month">
+                        {{ at.dataHora | date:'MMM' : '' : 'pt-BR' }}
+                      </span>
+                      <span class="date-day">
+                        {{ at.dataHora | date:'dd' }}
+                      </span>
+                    </div>
+                  </ng-container>
+                  <i *ngIf="at.status === 'CANCELADO'" class="bi bi-x-lg status-cancel-icon"></i>
+                </div>
+                <div class="card-info">
+                  <div class="main-text" [style.text-decoration]="at.status === 'CANCELADO' ? 'line-through' : 'none'">
+                    {{ at.nomeTipoAtendimento || 'Atendimento' }}
+                  </div>
+                  <div class="sub-text">
+                    <span *ngIf="at.status === 'CANCELADO'" class="text-danger fw-bold me-2">CANCELADO • </span>
+                    <i class="bi bi-person me-1"></i>{{ at.nomeProfissional }} <span class="mx-1">•</span>
+                    <i class="bi bi-clock me-1"></i>{{ at.dataHora | date:'HH:mm' }}
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button class="btn-icon" (click)="irParaAtendimento(at)" title="Ver Detalhes">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  <button *ngIf="at.status !== 'CANCELADO' && !isCoordenadorCurso && !isProfessor"
+                          class="btn-icon delete"
+                          (click)="iniciarCancelamento(at, $event)"
+                          title="Cancelar Agendamento">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </div>
+              <p *ngIf="historicoExibido.length === 0" class="empty-msg text-center">
+                {{ buscaHistorico ? 'Nenhum registo encontrado.' : 'Nenhum atendimento registado.' }}
+              </p>
+              <div class="text-center mt-3" *ngIf="temMaisHistorico">
+                <button class="btn-load-more" (click)="carregarMaisHistorico()">
+                  Carregar Mais <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="text-muted small mt-1">
+                  Mostrando {{ historicoExibido.length }} de {{ historicoFiltradoTotal.length }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="modal fade" id="modalDiagnostico" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-journal-medical me-2"></i> Adicionar Diagnóstico</h5>
+        <button type="button" class="btn-close" (click)="fecharModal('modalDiagnostico')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Selecione o CID-10/11</label>
+          <div class="custom-dropdown" #diagnosticoDropdownRef>
+            <button type="button" class="dropdown-trigger" (click)="toggleDiagnosticoDropdown($event)" [class.open]="diagnosticoDropdownOpen">
+              <span>{{ getDiagnosticoLabel() }}</span>
+              <i class="bi bi-chevron-down dropdown-arrow" [class.rotate]="diagnosticoDropdownOpen"></i>
+            </button>
+            <div class="dropdown-menu-custom" [class.show]="diagnosticoDropdownOpen" [class.open-up]="diagnosticoDropdownOpenUp">
+              <div class="dropdown-search" *ngIf="listaDiagnosticos.length > searchThreshold">
+                <i class="bi bi-search"></i>
+                <input type="text" placeholder="Buscar CID ou nome" [(ngModel)]="diagnosticoSearchTerm" />
+              </div>
+              <div class="dropdown-list">
+                <button type="button" class="dropdown-item-custom" *ngFor="let d of diagnosticosFiltrados" (click)="selectDiagnostico(d)">
+                  <span class="name">{{ d.cid }} - {{ d.nome }}</span>
+                </button>
+              </div>
+              <div class="dropdown-empty" *ngIf="listaDiagnosticos.length && diagnosticosFiltrados.length === 0">
+                Nenhum diagnostico encontrado.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-brand-secondary" (click)="fecharModal('modalDiagnostico')">Cancelar</button>
+        <button type="button" class="btn-brand-primary" [disabled]="!diagnosticoSelecionadoId" (click)="adicionarDiagnostico()">
+          <i class="bi bi-check-lg me-1"></i> Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade modal-ficha" id="modalFichaAcompanhamento" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header modal-header-branded">
+        <div class="modal-brand-info">
+          <div class="modal-icon-box">
+            <i class="bi bi-clipboard2-pulse"></i>
+          </div>
+          <div>
+            <h5 class="modal-title">Ficha de Acompanhamento Individual</h5>
+            <p class="modal-subtitle" *ngIf="aluno">{{ aluno.nome }}</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="fecharModal('modalFichaAcompanhamento')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="ficha-card">
+          <div class="ficha-top-actions">
+            <button class="btn-brand-secondary" type="button" (click)="imprimirFichaAcompanhamento()">
+              <i class="bi bi-file-earmark-pdf"></i> Baixar PDF
+            </button>
+          </div>
+
+          <div class="ficha-auto-fill">
+            <div><strong>Nome completo:</strong> {{ aluno?.nome || 'Não informado' }}</div>
+            <div><strong>Data de nascimento:</strong> {{ aluno?.dataNascimento ? (aluno?.dataNascimento | date:'dd/MM/yyyy') : 'Não informado' }}</div>
+            <div><strong>Telefone:</strong> {{ aluno?.telefone || 'Não informado' }}</div>
+            <div><strong>Endereço:</strong> {{ aluno?.enderecoResidencialCompleto || 'Não informado' }}</div>
+            <div><strong>Email(s):</strong> {{ aluno?.email || 'Não informado' }}</div>
+          </div>
+
+          <div class="ficha-grid" *ngIf="!fichaCarregando; else loadingFichaTpl">
+            <div class="ficha-item" *ngFor="let q of fichaQuestionsAtivas" [class.full-width]="q.type === 'multiselect' || q.type === 'textarea'">
+              <label>{{ getFichaQuestionLabel(q) }}</label>
+
+              <input
+                *ngIf="q.type === 'text'"
+                class="form-control custom-input"
+                type="text"
+                [ngModel]="fichaRespostas[q.key]"
+                (ngModelChange)="onFichaTextChanged(q.key, $event)"
+                [ngModelOptions]="{standalone: true}">
+
+              <textarea
+                *ngIf="q.type === 'textarea'"
+                class="form-control custom-input"
+                rows="3"
+                [(ngModel)]="fichaRespostas[q.key]"
+                [ngModelOptions]="{standalone: true}"></textarea>
+
+              <div *ngIf="q.type === 'scale'" class="ficha-scale-dropdown" [class.open]="fichaScaleDropdownOpenKey === q.key">
+                <button type="button" class="ficha-scale-trigger" (click)="toggleFichaScaleDropdown(q.key, $event)">
+                  <span>{{ getFichaScaleLabel(q.key) }}</span>
+                  <i class="bi bi-chevron-down" [class.rotate]="fichaScaleDropdownOpenKey === q.key"></i>
+                </button>
+                <div class="ficha-scale-menu" *ngIf="fichaScaleDropdownOpenKey === q.key">
+                  <button type="button" class="dropdown-option" [class.active]="fichaRespostas[q.key] === null || fichaRespostas[q.key] === undefined || fichaRespostas[q.key] === ''" (click)="selecionarFichaScale(q.key, null)">
+                    Não responder
+                  </button>
+                  <button type="button" class="dropdown-option" *ngFor="let n of [0,1,2,3,4,5]" [class.active]="fichaRespostas[q.key] === n" (click)="selecionarFichaScale(q.key, n)">
+                    {{ n }}
+                  </button>
+                </div>
+              </div>
+
+              <div *ngIf="q.type === 'select'" class="ficha-select-wrapper">
+                <select
+                  class="form-control custom-input ficha-select"
+                  [(ngModel)]="fichaRespostas[q.key]"
+                  [ngModelOptions]="{standalone: true}">
+                  <option value="">Não responder</option>
+                  <option *ngFor="let op of (q.key === 'cursoIngresso' ? cursosDisponiveis : (q.options || []))" [value]="op">{{ op }}</option>
+                </select>
+              </div>
+
+              <div *ngIf="q.type === 'multiselect' && q.key !== 'opcoesCursoProcesso'" class="ficha-multi-options" [class.equipamentos-grid]="q.key === 'equipamentoInternet'">
+                <label class="multi-option" [class.selected]="isFichaOptionSelected(q.key, op)" [class.equipamento-option]="q.key === 'equipamentoInternet'" *ngFor="let op of (q.key === 'opcoesCursoProcesso' ? cursosDisponiveis : (q.options || []))">
+                  <input class="ficha-checkbox" type="checkbox" [checked]="isFichaOptionSelected(q.key, op)" (change)="toggleFichaMultiOption(q.key, op)">
+                  <span>{{ op }}</span>
+                </label>
+              </div>
+
+              <div *ngIf="q.key === 'condicoesLaudo' && isFichaOptionSelected('condicoesLaudo', 'Outra')" class="ficha-outra-wrapper">
+                <input
+                  class="form-control custom-input"
+                  type="text"
+                  placeholder="Descreva a outra condição..."
+                  [(ngModel)]="fichaRespostas['condicoesLaudoOutra']"
+                  [ngModelOptions]="{standalone: true}">
+              </div>
+
+              <div *ngIf="q.type === 'multiselect' && q.key === 'opcoesCursoProcesso'" class="ficha-ordered-block">
+                <div class="ficha-ordered-add">
+                  <div class="ficha-select-wrapper">
+                    <select class="form-control custom-input ficha-select" [(ngModel)]="fichaCursoPreferenciaSelecionada" [ngModelOptions]="{standalone: true}">
+                      <option value="">Selecione um curso para adicionar</option>
+                      <option *ngFor="let curso of getCursosDisponiveisParaPreferencia()" [value]="curso">{{ curso }}</option>
+                    </select>
+                  </div>
+                  <button type="button" class="btn-link-action" (click)="adicionarCursoPreferencia()" [disabled]="!fichaCursoPreferenciaSelecionada">
+                    Adicionar
+                  </button>
+                </div>
+
+                <div class="ficha-ordered-list" *ngIf="getCursoPreferenciasOrdenadas().length; else semPreferenciasTpl">
+                  <div class="ficha-ordered-item" *ngFor="let curso of getCursoPreferenciasOrdenadas(); let i = index">
+                    <div class="ordem-pill">{{ i + 1 }}º</div>
+                    <div class="curso-label">{{ curso }}</div>
+                    <div class="ordem-actions">
+                      <button type="button" class="btn-icon" title="Subir" (click)="moverCursoPreferencia(i, 'up')" [disabled]="i === 0">
+                        <i class="bi bi-chevron-up"></i>
+                      </button>
+                      <button type="button" class="btn-icon" title="Descer" (click)="moverCursoPreferencia(i, 'down')" [disabled]="i === getCursoPreferenciasOrdenadas().length - 1">
+                        <i class="bi bi-chevron-down"></i>
+                      </button>
+                      <button type="button" class="btn-icon delete" title="Remover" (click)="removerCursoPreferencia(i)">
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <ng-template #semPreferenciasTpl>
+                  <p class="empty-msg mb-0">Nenhum curso ordenado ainda. Adicione e organize por prioridade.</p>
+                </ng-template>
+              </div>
+            </div>
+          </div>
+
+          <ng-template #loadingFichaTpl>
+            <p class="empty-msg">Carregando ficha de acompanhamento...</p>
+          </ng-template>
+
+          <div class="ficha-upload mt-3">
+            <label class="form-label">Upload da documentação (laudo médico ou exames)</label>
+            <div class="custom-file-upload compact-upload">
+              <input type="file" id="fileInputFicha" class="hidden-input" (change)="onArquivoFichaSelected($event)" accept=".pdf,.jpg,.jpeg,.png">
+              <label for="fileInputFicha" class="upload-dropzone" [class.has-file]="arquivoFichaLaudo">
+                <div class="upload-placeholder" *ngIf="!arquivoFichaLaudo">
+                  <div class="icon-circle"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+                  <span class="main-text">Clique para selecionar</span>
+                  <span class="sub-text">PDF, JPG ou PNG</span>
+                </div>
+                <div class="file-selected" *ngIf="arquivoFichaLaudo">
+                  <div class="icon-circle success"><i class="bi bi-check-lg"></i></div>
+                  <span class="file-name">{{ arquivoFichaLaudo.name }}</span>
+                  <span class="change-text">Clique para alterar</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <label class="ficha-consent mt-3">
+            <input class="ficha-consent-checkbox" type="checkbox" [(ngModel)]="fichaConsentimentoLgpd" [ngModelOptions]="{standalone: true}">
+            <span>
+              Em observância à Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018), autorizo de forma livre e consciente o CEFET-MG Campus Timóteo a tratar meus dados pessoais para fins de acompanhamento pedagógico.
+            </span>
+          </label>
+
+          <div class="ficha-actions mt-3">
+            <button class="btn-brand-primary" type="button" (click)="salvarFichaAcompanhamento()" [disabled]="fichaSalvando">
+              <i class="bi bi-save"></i>
+              {{ fichaSalvando ? 'Salvando...' : 'Salvar Ficha' }}
+            </button>
+          </div>
+
+          <div class="ficha-history mt-4" *ngIf="fichaHistorico.length">
+            <h4>Histórico da Ficha</h4>
+            <ul>
+              <li *ngFor="let item of fichaHistorico">
+                <strong>{{ item.updatedAt | date:'dd/MM/yyyy HH:mm' }}</strong>
+                <span> • Versão #{{ item.id }}</span>
+                <button type="button" class="btn-link-action ms-2" (click)="imprimirFichaAcompanhamento(item.id)">PDF desta versão</button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-brand-secondary" (click)="fecharModal('modalFichaAcompanhamento')">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="modalLaudo" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="bi bi-paperclip me-2"></i> Anexar Documento</h5><button type="button" class="btn-close" (click)="fecharModal('modalLaudo')"></button></div><div class="modal-body"><form><div class="row g-3 mb-3"><div class="col-md-6"><label class="form-label">Categoria</label><app-custom-select [(ngModel)]="novoLaudo.titulo" name="titulo" [options]="laudoCategoriaOptions" labelKey="label" valueKey="value"></app-custom-select></div><div class="col-md-6"><label class="form-label">Data de Emissão</label><input type="date" class="form-control custom-input" [(ngModel)]="novoLaudo.dataEmissao" name="dataEmissao"></div></div><div class="mb-3"><label class="form-label">Arquivo</label><div class="custom-file-upload"><input type="file" id="fileInputLaudo" class="hidden-input" (change)="onArquivoLaudoSelected($event)" accept=".pdf, .jpg, .jpeg, .png"><label for="fileInputLaudo" class="upload-dropzone" [class.has-file]="arquivoLaudo"><div class="upload-placeholder" *ngIf="!arquivoLaudo"><div class="icon-circle"><i class="bi bi-cloud-arrow-up-fill"></i></div><span class="main-text">Clique para selecionar</span><span class="sub-text">PDF, JPG ou PNG (Máx 10MB)</span></div><div class="file-selected" *ngIf="arquivoLaudo"><div class="icon-circle success"><i class="bi bi-check-lg"></i></div><span class="file-name">{{ arquivoLaudo.name }}</span><span class="change-text">Clique para alterar</span></div></label></div></div><div class="mb-1"><label class="form-label">Descrição / Observação</label><textarea class="form-control custom-input" rows="3" placeholder="Detalhes..." [(ngModel)]="novoLaudo.descricao" name="descricao"></textarea></div></form></div><div class="modal-footer"><button type="button" class="btn-brand-secondary" (click)="fecharModal('modalLaudo')">Cancelar</button><button type="button" class="btn-brand-primary" [disabled]="!arquivoLaudo || submittingLaudo" (click)="salvarLaudo()"><span *ngIf="submittingLaudo" class="spinner-border spinner-border-sm me-2"></span> Salvar Documento</button></div></div></div></div>
+<div class="modal-overlay" *ngIf="atendimentoParaCancelar" (click)="fecharModalCancelamento()">
+  <div class="modal-confirm modal-cancel-atendimento animate-zoom-in" (click)="$event.stopPropagation()">
+    <div class="modal-icon warning">
+      <i class="bi bi-exclamation-lg"></i>
+    </div>
+    <h3>Cancelar Atendimento?</h3>
+    <p>
+      Você está prestes a cancelar o atendimento de <strong>{{ atendimentoParaCancelar.dataHora | date:'dd/MM/yyyy' }}</strong>.<br>
+      Esta ação manterá o registro no histórico, mas com status de cancelado.
+    </p>
+    <div class="modal-actions">
+      <button class="btn-cancel" (click)="fecharModalCancelamento()">Não, voltar</button>
+      <button class="btn-confirm" (click)="confirmarCancelamento()">Sim, cancelar</button>
+    </div>
+    </div>
+</div>
+<div class="modal-overlay" *ngIf="peiParaExcluir" (click)="fecharModalExclusaoPei()">
+  <div class="modal-confirm animate-zoom-in" (click)="$event.stopPropagation()">
+    <div class="modal-icon warning">
+      <i class="bi bi-exclamation-lg"></i>
+    </div>
+    <h3>Excluir PEI?</h3>
+    <p>
+      Tem certeza que deseja excluir o Plano de Ensino de <strong>{{ peiParaExcluir.dataElaboracao | date:'yyyy' }}</strong>?<br>
+      <strong>Esta ação é irreversível.</strong>
+    </p>
+    <div class="modal-actions">
+      <button class="btn-cancel" (click)="fecharModalExclusaoPei()">Cancelar</button>
+      <button class="btn-confirm" (click)="confirmarExclusaoPei()">Sim, excluir</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" *ngIf="laudoParaCancelar" (click)="fecharModalCancelamentoLaudo()">
+  <div class="modal-confirm animate-zoom-in" (click)="$event.stopPropagation()">
+    <div class="modal-icon warning">
+      <i class="bi bi-exclamation-lg"></i>
+    </div>
+    <h3>Excluir Documento?</h3>
+    <p>
+      Tem certeza que deseja excluir o documento <strong>{{ laudoParaCancelar.nomeArquivo }}</strong>?<br>
+      Esta ação manterá o registro como cancelado.
+    </p>
+    <div class="modal-actions">
+      <button class="btn-cancel" (click)="fecharModalCancelamentoLaudo()">Cancelar</button>
+      <button class="btn-confirm" (click)="confirmarCancelamentoLaudo()">Sim, excluir</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" *ngIf="diagnosticoParaRemover" (click)="fecharModalRemoverDiagnostico()">
+  <div class="modal-confirm animate-zoom-in" (click)="$event.stopPropagation()">
+    <div class="modal-icon">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+    </div>
+    <h3>Remover Diagnóstico?</h3>
+    <p>
+      Você está prestes a remover <strong>{{ diagnosticoParaRemover.cid }} - {{ diagnosticoParaRemover.nome }}</strong> deste aluno.<br>
+      Esta ação pode ser desfeita adicionando novamente.
+    </p>
+    <div class="modal-actions">
+      <button class="btn-cancel" (click)="fecharModalRemoverDiagnostico()">Cancelar</button>
+      <button class="btn-confirm" (click)="confirmarRemoverDiagnostico()">Sim, remover</button>
+    </div>
+  </div>
+</div>
+<div class="print-container d-none d-print-block" *ngIf="aluno">
+  <header class="print-header text-center mb-4">
+    <div class="logos">
+      <img src="assets/CEFET-MG_simplificada-positivo.webp" alt="Logo CEFET-MG">
+      <img src="assets/NAAPI-TM_positivo.png" alt="Logo NAAPI">
+    </div>
+    <div class="header-titles">
+      <h1>Ficha de Acompanhamento</h1>
+  <h2>CEFET-MG - Campus Timóteo | NAAPI Timóteo</h2>
+      <div class="meta-info">
+        {{ censurarDados ? 'Estudante' : aluno.nome }} • Matrícula: {{ censurarDados ? '**********' : (aluno.matricula || 'Não informado') }}
+      </div>
+      <div class="meta-info">
+        Curso: {{ aluno.nomeCurso || 'Não informado' }} • Status: {{ aluno.status || (aluno.emAcompanhamento ? 'ACOMPANHAMENTO' : '—') }}
+      </div>
+      <div class="meta-info">Gerado em: {{ dataAtual | date:'dd/MM/yyyy HH:mm' }}</div>
+    </div>
+  </header>
+  <div class="print-body">
+    <section class="section-box">
+       <h3 class="box-title">Identificação do Estudante</h3>
+      <div class="info-grid">
+        <div class="grid-item full-width">
+          <label>Nome Completo</label>
+          <span>{{ censurarDados ? mascararNome(aluno.nome) : aluno.nome }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Matrícula</label>
+          <span>{{ censurarDados ? '**********' : (aluno.matricula || 'Não informado') }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Status</label>
+          <span>{{ aluno.status || (aluno.emAcompanhamento ? 'ACOMPANHAMENTO' : 'Não informado') }}</span>
+        </div>
+        <div class="grid-item">
+          <label>CPF</label>
+          <span>{{ censurarDados ? '***.***.***-**' : (aluno.cpf ? (aluno.cpf | mask: '000.000.000-00') : 'Não informado') }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Data de Nascimento</label>
+           <span [class.empty-field]="!aluno.dataNascimento">{{ aluno.dataNascimento ? (aluno.dataNascimento | date:'dd/MM/yyyy') : 'Não informado' }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Tipo de Aluno</label>
+           <span>{{ aluno.tipoAluno === 'TECNICO' ? 'Ensino Técnico' : 'Graduação' }}</span>
+        </div>
+        <div class="grid-item" *ngIf="aluno.tipoAluno !== 'TECNICO'">
+          <label>Período Atual</label>
+           <span [class.empty-field]="!aluno.periodoAtual">{{ aluno.periodoAtual || 'Não informado' }}</span>
+        </div>
+        <div class="grid-item" *ngIf="aluno.tipoAluno === 'TECNICO'">
+          <label>Série Atual</label>
+           <span [class.empty-field]="!aluno.serieAtual">{{ aluno.serieAtual || 'Não informado' }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Ano de Ingresso</label>
+           <span [class.empty-field]="!aluno.anoIngresso">{{ aluno.anoIngresso || 'Não informado' }}</span>
+        </div>
+        <div class="grid-item" *ngIf="aluno.tipoAluno === 'TECNICO'">
+          <label>Turno</label>
+           <span [class.empty-field]="!aluno.turno">{{ aluno.turno || 'Não informado' }}</span>
+        </div>
+        <div class="grid-item full-width">
+          <label>Curso</label>
+           <span [class.empty-field]="!aluno.nomeCurso">{{ aluno.nomeCurso || 'Não informado' }}</span>
+        </div>
+        <div class="grid-item full-width" *ngIf="aluno.tipoAluno !== 'TECNICO'">
+          <label>Curso Secundário</label>
+           <span [class.empty-field]="!aluno.nomeCursoSecundario">{{ aluno.nomeCursoSecundario || 'Não informado' }}</span>
+        </div>
+      </div>
+    </section>
+    <section class="section-box">
+       <h3 class="box-title">Contatos e Responsáveis</h3>
+      <div class="info-grid mb-3">
+        <div class="grid-item">
+          <label>E-mail</label>
+           <span [class.empty-field]="!censurarDados && !aluno.email">{{ censurarDados ? 'CONFIDENCIAL' : (aluno.email || 'Não informado') }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Telefone</label>
+           <span [class.empty-field]="!censurarDados && !aluno.telefone">{{ censurarDados ? '(XX) X XXXX-XXXX' : (aluno.telefone ? (aluno.telefone | mask: '(00) 0 0000-0000') : 'Não informado') }}</span>
+        </div>
+        <div class="grid-item full-width">
+          <label>Contato Alternativo</label>
+           <span [class.empty-field]="!censurarDados && !aluno.contato">{{ censurarDados ? 'CONFIDENCIAL' : (aluno.contato || 'Não informado') }}</span>
+        </div>
+      </div>
+      <table class="table-clean" *ngIf="aluno.listaResponsaveis?.length; else semResponsaveis">
+        <thead>
+          <tr>
+            <th>Nome do Responsável</th>
+            <th>Vínculo</th>
+            <th>Contato</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of aluno.listaResponsaveis">
+            <td>{{ censurarDados ? 'RESPONSÁVEL' : r.nome }}</td>
+            <td>{{ r.parentesco || '-' }}</td>
+            <td>{{ censurarDados ? 'CONFIDENCIAL' : (r.telefone | mask: '(00) 0000-0000') }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #semResponsaveis>
+        <div class="p-2 text-center fst-italic text-muted">Nenhum responsável cadastrado.</div>
+      </ng-template>
+      <div class="mt-2 ms-1 small">
+        <strong>Autorização para família:</strong>
+        {{ aluno.paisAutorizadosBuscar ? 'SIM - Autorizado a receber informações.' : 'NÃO - Acesso restrito ao estudante.' }}
+      </div>
+    </section>
+    <section class="section-box">
+       <h3 class="box-title">Saúde e Necessidades</h3>
+      <div class="info-grid mb-2">
+        <div class="grid-item">
+          <label>Prioridade de Atendimento</label>
+          <span>{{ aluno.prioridade || 'NORMAL' }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Assistente</label>
+	         <span [class.empty-field]="!aluno.nomeAssistente">{{ aluno.nomeAssistente || 'Não informado' }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Membro NAAPI</label>
+	         <span [class.empty-field]="!aluno.nomeMembroNaapi">{{ aluno.nomeMembroNaapi || 'Não informado' }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Tipo de Atendimento</label>
+	         <span [class.empty-field]="!aluno.nomeTipoAtendimento">{{ aluno.nomeTipoAtendimento || 'Não informado' }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Processo SIPAC</label>
+	         <span [class.empty-field]="!aluno.processoSipac">{{ aluno.processoSipac || 'Não informado' }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Data do Laudo</label>
+	         <span [class.empty-field]="!aluno.dataLaudo">{{ aluno.dataLaudo ? (aluno.dataLaudo | date:'dd/MM/yyyy') : 'Não informado' }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Prova em Outro Espaço</label>
+          <span>{{ aluno.realizaProvaOutroEspaco ? 'SIM' : 'NÃO' }}</span>
+        </div>
+        <div class="grid-item">
+          <label>Possui PEI</label>
+          <span>{{ aluno.possuiPei ? 'SIM' : 'NÃO' }}</span>
+        </div>
+      </div>
+      <table class="table-clean" *ngIf="aluno.diagnosticos?.length; else semDiagnosticos">
+        <thead>
+          <tr>
+            <th width="20%">CID</th>
+            <th>Descrição do Diagnóstico</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of aluno.diagnosticos">
+            <td><strong>{{ d.cid }}</strong></td>
+            <td>{{ d.nome }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #semDiagnosticos>
+        <div class="p-2 text-center fst-italic text-muted">Nenhum diagnóstico registrado no sistema.</div>
+      </ng-template>
+    </section>
+    <section class="section-box">
+      <h3 class="box-title">Adaptações e Observações</h3>
+      <div class="info-grid mb-2">
+        <div class="grid-item full-width">
+          <label>Adaptações Necessárias</label>
+          <div class="text-content" [class.empty]="!aluno.adaptacoesNecessarias">
+            {{ aluno.adaptacoesNecessarias || 'Não informado' }}
+          </div>
+        </div>
+        <div class="grid-item full-width">
+          <label>Necessidades do Relatório</label>
+          <div class="text-content" [class.empty]="!aluno.necessidadesRelatorio">
+            {{ aluno.necessidadesRelatorio || 'Não informado' }}
+          </div>
+        </div>
+        <div class="grid-item full-width">
+          <label>Anotações NAAPI</label>
+          <div class="text-content" [class.empty]="!aluno.anotacoesNaapi">
+            {{ aluno.anotacoesNaapi || 'Não informado' }}
+          </div>
+        </div>
+        <div class="grid-item full-width">
+          <label>Observações</label>
+          <div class="text-content" [class.empty]="!aluno.observacoes">
+            {{ aluno.observacoes || 'Não informado' }}
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section-box" *ngIf="historicoFiltradoTotal.length">
+      <h3 class="box-title">Histórico de Atendimentos</h3>
+      <table class="table-clean">
+        <thead>
+          <tr>
+            <th width="15%">Data</th>
+            <th width="25%">Tipo</th>
+            <th width="25%">Profissional</th>
+            <th>Observação / Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let at of historicoFiltradoTotal">
+            <td>{{ at.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ at.nomeTipoAtendimento }}</td>
+            <td>{{ censurarDados ? mascararNome(at.nomeProfissional) : at.nomeProfissional }}</td>
+            <td>
+              <div *ngIf="at.status === 'CANCELADO'" class="status-cancelado">CANCELADO</div>
+              <div *ngIf="at.status !== 'CANCELADO'">{{ at.observacoes || '-' }}</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="section-box" *ngIf="laudos.length">
+      <h3 class="box-title">Documentos</h3>
+      <table class="table-clean">
+        <thead>
+          <tr>
+            <th>Arquivo</th>
+            <th width="20%">Categoria</th>
+            <th width="20%">Emissão</th>
+            <th width="15%">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let doc of laudos">
+            <td>{{ doc.nomeArquivo || doc.nomeArquivoOriginal || '-' }}</td>
+            <td>{{ doc.titulo || doc.tipoArquivo || '-' }}</td>
+            <td>{{ doc.dataEmissao ? (doc.dataEmissao | date:'dd/MM/yyyy') : '-' }}</td>
+            <td>{{ doc.status || (doc.ativo === false ? 'CANCELADO' : 'ATIVO') }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="section-box" *ngIf="peis.length">
+      <h3 class="box-title">Planos PEI</h3>
+      <table class="table-clean">
+        <thead>
+          <tr>
+            <th>Ano</th>
+            <th width="30%">Elaboração</th>
+            <th width="20%">Revisão</th>
+            <th width="20%">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let pei of peis">
+            <td>{{ (pei.dataElaboracao || pei.dataCriacao) ? ((pei.dataElaboracao || pei.dataCriacao) | date:'yyyy') : '-' }}</td>
+            <td>{{ (pei.dataElaboracao || pei.dataCriacao) ? ((pei.dataElaboracao || pei.dataCriacao) | date:'dd/MM/yyyy') : '-' }}</td>
+            <td>{{ pei.dataRevisao ? (pei.dataRevisao | date:'dd/MM/yyyy') : '-' }}</td>
+            <td>{{ pei.status || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <div class="mt-4 text-center fst-italic text-muted" *ngIf="!historicoFiltradoTotal.length">
+      Nenhum histórico de atendimento registrado para este aluno.
+    </div>
+  </div>
+  </div>
