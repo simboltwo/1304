@@ -1,0 +1,117 @@
+<div class="parallax-page">
+  <header class="hero-fixed">
+    <div class="lava-container">
+      <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+      <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+      <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+    </div>
+    <div class="hero-content container">
+      <div class="hero-text animate-up">
+        <span class="hero-tag">Gestão Acadêmica</span>
+        <h1 class="display-title">CURSOS & GRADES</h1>
+        <p class="hero-subtitle">Estrutura curricular de <strong>{{ allCursos.length }} cursos</strong> cadastrados.</p>
+      </div>
+    </div>
+    <div class="scroll-indicator animate-bounce">
+      <span class="mouse"><span class="wheel"></span></span>
+      <p>Role para ver</p>
+    </div>
+  </header>
+
+  <div class="scroll-container">
+    <div class="hero-spacer"></div>
+
+    <main class="content-sheet">
+      <div class="sticky-toolbar-wrapper">
+        <div class="glass-toolbar">
+
+          <div class="toolbar-start">
+            <div class="search-group">
+              <i class="bi bi-search"></i>
+              <input type="text" [formControl]="searchControl" placeholder="Buscar por nome do curso ou descrição...">
+            </div>
+          </div>
+
+          <div class="toolbar-end">
+            <button class="btn-clean" (click)="clearFilters()" *ngIf="searchControl.value">
+              Limpar Filtros
+            </button>
+            <button class="btn-new" (click)="openFormModal()">
+              <i class="bi bi-plus-lg"></i>
+              <span class="d-none d-md-inline">Novo Curso</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="course-grid container">
+        <div *ngFor="let item of visibleCursos"
+          class="course-card animate-up"
+          (click)="openDetails(item, $event)">
+          <div class="card-inner">
+            <div class="card-header">
+              <div class="course-icon-badge">
+                <i class="bi bi-mortarboard-fill"></i>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="name" [title]="item.nome">{{ item.nome }}</h3>
+              <div class="course-meta">
+                <div class="series-list">
+                  <ng-container *ngIf="item.series && item.series.length; else noSeries">
+                    <span *ngFor="let s of item.series" class="series-badge">{{ s }}ª</span>
+                  </ng-container>
+                  <ng-template #noSeries><span class="empty-field">Não informado</span></ng-template>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <div class="actions-group">
+                <button class="action-btn view" (click)="verTurmas(item, $event)" title="Ver Turmas deste Curso">
+                  <i class="bi bi-collection"></i>
+                </button>
+                <button class="action-btn delete" (click)="deleteCurso(item, $event)" title="Excluir Curso">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+              <button class="detail-link" title="Editar Detalhes">
+                <i class="bi bi-arrow-right-short"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="list-footer" *ngIf="visibleCursos.length < filteredCursos.length">
+        <button class="btn-load-more" (click)="loadMore()" [disabled]="isLoadingMore">
+          {{ isLoadingMore ? 'Carregando...' : 'Carregar Mais' }}
+        </button>
+      </div>
+
+      <div *ngIf="filteredCursos.length === 0" class="empty-state animate-up">
+        <div class="empty-icon"><i class="bi bi-search"></i></div>
+        <h3>Nenhum curso encontrado</h3>
+        <p>Tente ajustar sua pesquisa.</p>
+        <button class="btn-reset" (click)="clearFilters()">Limpar tudo</button>
+      </div>
+    </main>
+
+    <div class="modal-overlay" *ngIf="cursoToDelete" (click)="cancelDelete()">
+      <div class="modal-confirm" (click)="$event.stopPropagation()">
+        <div class="modal-icon">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+        <h3>Excluir Curso?</h3>
+        <p>
+          Você está prestes a excluir o curso <strong>{{ cursoToDelete.nome }}</strong>.<br>
+          Esta ação não pode ser desfeita.
+        </p>
+        <div class="modal-actions">
+          <button class="btn-cancel" (click)="cancelDelete()">Cancelar</button>
+          <button class="btn-confirm" (click)="confirmDelete()">Sim, Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

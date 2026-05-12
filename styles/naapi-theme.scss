@@ -1,0 +1,27 @@
+$cor-primaria:   #01386b;
+$cor-secundaria: #416a90;
+$cor-terciaria:  #809cb5;
+$cor-fundo:      #f0f2f5;
+$font-frutiger:  'Frutiger', 'Segoe UI', sans-serif;
+
+:root {
+  --cor-primaria: #{$cor-primaria};
+  --cor-secundaria: #{$cor-secundaria};
+  --cor-terciaria: #{$cor-terciaria};
+  --cor-fundo: #{$cor-fundo};
+
+  --cor-texto: #{$cor-primaria};
+  --cor-texto-suave: #{$cor-secundaria};
+  --cor-borda: rgba(1, 56, 107, 0.15);
+
+  --fonte-titulo: #{$font-frutiger};
+  --fonte-texto: #{$font-frutiger};
+  --peso-padrao: 800;
+
+  --navbar-height: 80px;
+  --raio-borda: 16px;
+  --raio-borda-sm: 8px;
+
+  --sombra-md: 0 4px 10px -1px rgba(1, 56, 107, 0.15), 0 2px 4px -1px rgba(1, 56, 107, 0.1);
+  --sombra-lg: 0 15px 25px -5px rgba(1, 56, 107, 0.15), 0 8px 10px -6px rgba(1, 56, 107, 0.1);
+}

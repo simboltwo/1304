@@ -1,0 +1,42 @@
+<div class="parallax-page">
+  <div class="lava-container">
+    <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+    <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+    <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+  </div>
+  <div class="form-wrapper animate-up">
+    <main class="glass-form-container">
+      <div class="form-header">
+        <a (click)="goBack()" class="back-link">
+          <i class="bi bi-arrow-left-short"></i> VOLTAR
+        </a>
+        <div class="header-content">
+          <span class="badge-tag">{{ isEditMode ? 'Edição' : 'Cadastro' }}</span>
+          <h1>{{ isEditMode ? 'Editar Modalidade' : 'Nova Modalidade' }}</h1>
+          <p>Defina o tipo de atendimento clínico ou educacional.</p>
+        </div>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="main-form">
+        <div class="form-body">
+          <section class="form-section">
+            <h3><i class="bi bi-tags"></i> Informações da Modalidade</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="nome">Nome da Modalidade</label>
+                <input type="text" id="nome" formControlName="nome" placeholder="Ex: Psicologia, Fonoaudiologia..." [class.error]="isFieldInvalid('nome')">
+                <span class="error-msg" *ngIf="isFieldInvalid('nome')">O nome é obrigatório (mín. 3 caracteres).</span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="form-footer">
+          <a routerLink="/tipos-atendimento" class="btn-cancel">Cancelar</a>
+          <button type="submit" class="btn-save" [disabled]="form.invalid || submitting">
+            <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2"></span>
+            {{ isEditMode ? 'Salvar Alterações' : 'Criar Modalidade' }}
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
+</div>

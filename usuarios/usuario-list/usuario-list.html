@@ -1,0 +1,162 @@
+<div class="parallax-page">
+  <header class="hero-fixed">
+    <div class="lava-container">
+      <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+      <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+      <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+    </div>
+    <div class="hero-content container">
+      <div class="hero-text animate-up">
+        <span class="hero-tag">Administração</span>
+        <h1 class="display-title">EQUIPE</h1>
+        <p class="hero-subtitle">Gestão de credenciais para <strong>{{ allUsuarios.length }} colaboradores</strong>.</p>
+      </div>
+    </div>
+    <div class="scroll-indicator animate-bounce">
+      <span class="mouse"><span class="wheel"></span></span>
+      <p>Role para ver</p>
+    </div>
+  </header>
+
+  <div class="scroll-container">
+    <div class="hero-spacer"></div>
+
+    <main class="content-sheet">
+      <div class="sticky-toolbar-wrapper">
+        <div class="glass-toolbar">
+
+          <div class="toolbar-start">
+            <div class="search-group">
+              <i class="bi bi-search"></i>
+              <input type="text" [formControl]="searchControl" placeholder="Buscar colaborador...">
+            </div>
+          </div>
+
+          <div class="toolbar-end">
+            <button class="btn-clean" (click)="clearFilters()" *ngIf="hasActiveFilters()">Limpar Filtros</button>
+
+            <div class="dropdown custom-dropdown" #dropdownRef>
+              <button class="btn-filter" (click)="toggleDropdown()" [class.active]="selectedCargos.size > 0">
+                <span>{{ selectedCargos.size > 0 ? selectedCargos.size + ' Cargos' : 'Cargo' }}</span>
+                <i class="bi bi-chevron-down small ms-1"></i>
+              </button>
+
+              <div class="dropdown-menu-custom shadow-lg" [class.show]="dropdownOpen" (click)="$event.stopPropagation()">
+                <div class="scroll-area">
+                  <label class="dropdown-item">
+                    <input type="checkbox" [checked]="selectedCargos.size === 0" (change)="toggleAllCargos()">
+                    <span>Todos os Cargos</span>
+                  </label>
+                  <label *ngFor="let cargo of cargosDisponiveis" class="dropdown-item">
+                    <input type="checkbox" [checked]="selectedCargos.has(cargo)" (change)="toggleFilterCargo(cargo)">
+                    <span>{{ formatarCargo(cargo) }}</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <a routerLink="/usuarios/novo" class="btn-new" *ngIf="canEditUsers">
+              <i class="bi bi-plus-lg"></i> <span class="d-none d-md-inline">Novo Usuário</span>
+            </a>
+          </div>
+
+          <div class="status-pills">
+            <button class="pill-btn" [class.active]="selectedStatus === 'TODOS'" (click)="setFilterStatus('TODOS')">Todos</button>
+            <button class="pill-btn" [class.active]="selectedStatus === 'ATIVO'" (click)="setFilterStatus('ATIVO')">Ativos</button>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="user-grid container">
+        <div *ngFor="let user of visibleUsuarios; let i = index"
+             class="id-badge-card animate-up"
+             [ngClass]="{'no-pointer': !canEditUsers}"
+             [routerLink]="canEditUsers ? ['/usuarios/editar', user.id] : []"
+             [style.animation-delay]="(i * 50) + 'ms'">
+
+          <div class="badge-top-bar">
+            <span class="system-name">NAAPI TIMÓTEO</span>
+            <div class="status-badge" [ngClass]="user.ativo ? 'ativo' : 'inativo'">
+              {{ user.ativo ? 'ATIVO' : 'INATIVO' }}
+            </div>
+          </div>
+
+          <div class="badge-content">
+            <div class="badge-avatar-box">
+              <img *ngIf="user.fotoUrl" [src]="user.fotoUrl" [alt]="user.nome" loading="lazy">
+              <div *ngIf="!user.fotoUrl" class="initials">{{ getInitials(user.nome) }}</div>
+
+              <div class="edit-icon-overlay" *ngIf="canEditUsers">
+                <i class="bi bi-pencil-fill"></i>
+              </div>
+            </div>
+
+            <h3 class="badge-name">{{ user.nome }}</h3>
+
+            <div class="badge-role-pill">
+              {{ formatarCargo(user.cargo) }}
+            </div>
+
+            <div class="badge-info-list">
+              <div class="info-row">
+                <i class="bi bi-envelope"></i>
+                <span class="text-truncate">{{ user.email }}</span>
+              </div>
+              <div class="info-row" *ngIf="user.matricula">
+                <i class="bi bi-upc-scan"></i>
+                <span>{{ user.matricula }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="badge-dashed-footer" *ngIf="canEditUsers">
+            <div class="footer-label">
+              <i class="bi bi-person-badge"></i> IDENTIDADE FUNCIONAL
+            </div>
+            <button class="btn-delete-mini" (click)="confirmDelete(user, $event)" title="Excluir">
+              <i class="bi bi-trash3-fill"></i>
+            </button>
+          </div>
+
+          <div class="badge-dashed-footer" *ngIf="!canEditUsers">
+             <div class="footer-label">
+              <i class="bi bi-person-badge"></i> IDENTIDADE FUNCIONAL
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="list-footer" *ngIf="visibleUsuarios.length < filteredUsuarios.length">
+        <button class="btn-load-more" (click)="loadMore()" [disabled]="isLoadingMore">
+          {{ isLoadingMore ? 'Carregando...' : 'Carregar Mais' }}
+        </button>
+      </div>
+
+      <div *ngIf="filteredUsuarios.length === 0" class="empty-state animate-up">
+        <div class="empty-icon"><i class="bi bi-search"></i></div>
+        <h3>Nenhum resultado</h3>
+        <p>Tente ajustar os filtros selecionados.</p>
+        <button class="btn-reset" (click)="clearFilters()">Limpar tudo</button>
+      </div>
+    </main>
+
+    <div class="modal-overlay" *ngIf="userToDelete" (click)="cancelDelete()">
+      <div class="modal-confirm" (click)="$event.stopPropagation()">
+        <div class="modal-icon">
+          <i class="bi bi-person-x-fill"></i>
+        </div>
+        <h3>Desativar Acesso?</h3>
+        <p>
+          Você está prestes a desativar o acesso de <strong>{{ userToDelete.nome }}</strong>.<br>
+          O usuário não poderá mais entrar no sistema.
+        </p>
+        <div class="modal-actions">
+          <button class="btn-cancel" (click)="cancelDelete()">Cancelar</button>
+          <button class="btn-confirm" (click)="confirmDeleteAction()">Sim, Desativar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

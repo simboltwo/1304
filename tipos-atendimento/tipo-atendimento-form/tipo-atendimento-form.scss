@@ -1,0 +1,142 @@
+@use 'sass:color';
+@use '../../../../variables' as var;
+
+:host { display: block; min-height: 100vh; background-color: var.$cor-fundo; }
+
+.parallax-page {
+  position: relative; width: 100%; min-height: 100vh; padding: 40px 20px;
+  overflow-x: hidden; display: flex; align-items: center; justify-content: center;
+
+  @media (max-width: 576px) { padding: 20px 10px; align-items: flex-start; }
+}
+
+.lava-container { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var.$cor-fundo; }
+.blob-lava { position: absolute; border-radius: 50%; filter: blur(40px); opacity: 1; transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); animation: lava-morph 20s infinite alternate cubic-bezier(0.45, 0, 0.55, 1);
+  @media (max-width: 768px) { opacity: 0.5; filter: blur(30px); } }
+.blob-1 { width: 600px; height: 600px; background: rgba(var.$cor-primaria, 0.15); top: 10%; left: 10%;
+  @media (max-width: 768px) { width: 240px; height: 240px; top: 10%; left: -20%; } }
+.blob-2 { width: 500px; height: 500px; background: rgba(var.$baixa, 0.10); bottom: 5%; right: 5%; animation-delay: -5s;
+  @media (max-width: 768px) { width: 220px; height: 220px; bottom: 10%; right: -20%; } }
+.blob-3 { width: 400px; height: 400px; background: rgba(var.$media, 0.10); top: 30%; right: 20%; animation-delay: -2s;
+  @media (max-width: 768px) { width: 170px; height: 170px; top: 40%; right: 10%; } }
+@keyframes lava-morph { 0% { border-radius: 40% 60% 60% 40% / 40% 40% 60% 60%; } 50% { border-radius: 60% 40% 40% 60% / 60% 60% 40% 40%; } 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; } }
+
+
+.form-wrapper { position: relative; z-index: 10; width: 100%; max-width: 600px; margin: 0 auto; }
+
+.glass-form-container {
+  background: var.$cor-fundo; -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%); border: 1px solid var.$cor-borda;
+  box-shadow: 0 15px 35px rgba(var.$cor-terciaria, 0.15); border-radius: 32px;
+  overflow: hidden; position: relative;
+
+  @media (max-width: 576px) { border-radius: 20px; }
+}
+
+.form-header {
+  padding: 30px 40px; border-bottom: 1px solid var.$cor-borda; background: white;
+
+  @media (max-width: 576px) { padding: 20px; }
+
+  .back-link {
+    color: var.$cor-secundaria; text-decoration: none; font-weight: 700;
+    font-size: 0.85rem; letter-spacing: 1px; display: inline-flex; align-items: center;
+    gap: 5px; margin-bottom: 20px; transition: 0.2s;
+    &:hover { color: var.$cor-primaria; transform: translateX(-5px); cursor: pointer;}
+    @media (max-width: 576px) { margin-bottom: 10px; font-size: 0.75rem; }
+  }
+
+  .header-content {
+    .badge-tag {
+      font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+      color: var.$cor-primaria; background: var.$cor-fundo; padding: 4px 12px;
+      border-radius: 20px; display: inline-block; margin-bottom: 8px;
+    }
+    h1 {
+      font-size: 2rem; font-weight: 800; color: var.$cor-primaria;
+      margin-bottom: 4px; letter-spacing: -0.5px; text-transform: uppercase;
+      @media (max-width: 576px) { font-size: 1.5rem; }
+    }
+    p {
+      color: var.$cor-terciaria; font-size: 1rem; font-weight: 500;
+      @media (max-width: 576px) { font-size: 0.9rem; line-height: 1.4; }
+    }
+  }
+}
+
+.main-form { padding: 0; }
+
+.form-body {
+  padding: 40px 40px 30px; display: flex; flex-direction: column; gap: 32px;
+  @media (max-width: 576px) { padding: 25px 20px; gap: 20px; }
+}
+
+.form-section {
+  h3 {
+    font-size: 1rem; font-weight: 700; color: var.$cor-primaria; text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; opacity: 0.9;
+    i { font-size: 1.1rem; color: var.$cor-secundaria; }
+    @media (max-width: 576px) { font-size: 0.9rem; margin-bottom: 15px; }
+  }
+}
+
+.form-grid {
+  display: grid; grid-template-columns: 1fr; gap: 24px;
+  @media (max-width: 576px) { gap: 15px; }
+}
+
+.form-group {
+  display: flex; flex-direction: column; gap: 8px; position: relative;
+
+  label { font-size: 0.85rem; font-weight: 600; color: var.$cor-secundaria; margin-left: 4px; }
+
+  input {
+    width: 100%; padding: 14px 16px; background: white !important; border: 1px solid var.$cor-borda;
+    border-radius: 12px; font-size: 0.95rem; font-weight: 600; color: var.$cor-primaria !important;
+    transition: all 0.2s;
+
+    @media (max-width: 576px) { padding: 12px 14px; font-size: 0.9rem; }
+
+    &::placeholder { color: var.$cor-terciaria; opacity: 1; font-weight: 500; -webkit-text-fill-color: var.$cor-terciaria !important; }
+    &:focus { outline: none; background: white !important; border-color: var.$cor-terciaria !important; box-shadow: 0 0 0 3px var.$cor-terciaria; }
+    &.error { border-color: var.$inativo; background: white !important; }
+  }
+
+  .error-msg { font-size: 0.8rem; color: var.$inativo; margin-left: 4px; font-weight: 500; }
+}
+
+.form-footer {
+  padding: 30px 40px; background: white; border-top: 1px solid var.$cor-borda;
+  display: flex; justify-content: flex-end; gap: 16px;
+
+  @media (max-width: 576px) {
+    padding: 20px;
+    flex-direction: column-reverse;
+    gap: 12px;
+  }
+
+  .btn-cancel {
+    padding: 12px 32px; border-radius: 50px; font-weight: 700; font-size: 0.95rem;
+    background: transparent; color: var.$cor-secundaria; text-decoration: none;
+    cursor: pointer; transition: 0.2s; border: none; display: flex; align-items: center; justify-content: center;
+
+    @media (max-width: 576px) { width: 100%; border: 1px solid var.$cor-borda; padding: 12px; font-size: 0.85rem; }
+
+    &:hover { background: var.$cor-fundo; color: var.$cor-primaria; }
+  }
+
+  .btn-save {
+    padding: 12px 32px; border-radius: 50px; font-weight: 700; font-size: 0.95rem;
+    background: var.$cor-primaria; color: white; border: none; cursor: pointer;
+    transition: 0.2s; box-shadow: 0 8px 20px var.$cor-terciaria; display: flex;
+    align-items: center; gap: 8px; justify-content: center;
+
+    @media (max-width: 576px) { width: 100%; padding: 14px; font-size: 0.85rem; }
+
+    &:hover { transform: translateY(-2px); box-shadow: 0 12px 25px var.$cor-terciaria; }
+    &:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  }
+}
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+.animate-up { animation: fadeUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }

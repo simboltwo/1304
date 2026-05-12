@@ -1,0 +1,201 @@
+<div class="parallax-page">
+  <div class="lava-container">
+    <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+    <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+    <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+  </div>
+  <div class="form-wrapper animate-up">
+    <div class="split-layout">
+      <aside class="preview-section">
+        <h2 class="preview-title">Visualização</h2>
+        <div class="id-badge-preview">
+          <div class="badge-top-bar">
+            <span class="system-name">NAAPI TIMÓTEO</span>
+            <div class="status-badge" [ngClass]="form.get('ativo')?.value ? 'ativo' : 'inativo'">
+              {{ form.get('ativo')?.value ? 'ATIVO' : 'INATIVO' }}
+            </div>
+          </div>
+          <div class="badge-content">
+            <div class="badge-avatar-box">
+              <img *ngIf="photoPreview" [src]="photoPreview" class="avatar-img" alt="Foto">
+              <div *ngIf="!photoPreview" class="initials">{{ getInitials(form.get('nome')?.value || '') }}</div>
+              <label for="fotoInput" class="edit-icon-overlay" title="Alterar foto">
+                <i class="bi bi-camera-fill"></i>
+              </label>
+              <input type="file" id="fotoInput" (change)="onFileSelected($event)" accept="image/*" hidden>
+            </div>
+            <h3 class="badge-name">{{ form.get('nome')?.value || 'Nome do Colaborador' }}</h3>
+            <div class="badge-role-pill">
+              {{ getLabelCargo(form.get('cargo')?.value) || 'CARGO' }}
+            </div>
+            <div class="badge-info-list">
+              <div class="info-row">
+                <i class="bi bi-envelope"></i>
+                <span class="text-truncate">{{ form.get('email')?.value || 'email@exemplo.com' }}</span>
+              </div>
+              <div class="info-row" *ngIf="form.get('matriculaAtiva')?.value && form.get('matricula')?.value">
+                <i class="bi bi-upc-scan"></i>
+                <span>{{ form.get('matricula')?.value }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="badge-dashed-footer">
+            <div class="footer-label">
+              <i class="bi bi-person-badge"></i> IDENTIDADE FUNCIONAL
+            </div>
+          </div>
+        </div>
+        <p class="hint-text">A foto e os dados acima aparecerão assim na listagem.</p>
+      </aside>
+      <main class="glass-form-container">
+        <div class="form-header">
+          <a (click)="goBack()" class="back-link">
+            <i class="bi bi-arrow-left-short"></i> VOLTAR
+          </a>
+          <div class="header-content">
+            <span class="badge-tag">{{ isEditMode ? 'Edição' : 'Cadastro' }}</span>
+            <h1>{{ isEditMode ? 'Editar Usuário' : 'Novo Usuário' }}</h1>
+            <p>Preencha as credenciais de acesso e perfil.</p>
+          </div>
+        </div>
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="main-form">
+          <div class="form-body">
+            <section class="form-section">
+              <h3><i class="bi bi-person-badge"></i> Dados Pessoais</h3>
+              <div class="form-grid">
+                <div class="form-group span-2">
+                  <label for="nome">Nome Completo</label>
+                  <input type="text" id="nome" formControlName="nome" placeholder="Ex: Maria da Silva" [class.error]="isFieldInvalid('nome')">
+                  <span class="error-msg" *ngIf="isFieldInvalid('nome')">Nome é obrigatório (mín. 3 caracteres).</span>
+                </div>
+                <div class="form-group span-2">
+                  <label for="email">E-mail Institucional</label>
+                  <input type="email" id="email" formControlName="email" placeholder="nome@cefetmg.br" [class.error]="isFieldInvalid('email')">
+                  <span class="error-msg" *ngIf="isFieldInvalid('email')">Informe um e-mail válido.</span>
+                </div>
+                <div class="form-group">
+                  <label>Matricula / SIAPE</label>
+                  <div class="form-check form-switch custom-switch">
+                    <input class="form-check-input" type="checkbox" id="matriculaSwitch" formControlName="matriculaAtiva">
+                    <label class="form-check-label" for="matriculaSwitch">
+                      {{ form.get('matriculaAtiva')?.value ? 'Ativo' : 'Desativado' }}
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group matricula-field" [class.is-disabled]="!form.get('matriculaAtiva')?.value">
+                  <label for="matricula">Matricula / SIAPE</label>
+                  <input type="text" id="matricula" formControlName="matricula" placeholder="0000000">
+                </div>
+                <div class="form-group">
+                  <label for="telefone">Telefone / WhatsApp</label>
+                  <input type="tel" id="telefone" formControlName="telefone"
+                         mask="(00) 0000-0000 || (00) 0 0000-0000"
+                         [dropSpecialCharacters]="true"
+                         placeholder="(00) 00000-0000">
+                </div>
+              </div>
+            </section>
+            <section class="form-section">
+              <h3><i class="bi bi-shield-lock"></i> Permissões & Acesso</h3>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="cargo">Cargo / Função</label>
+                  <div class="select-wrapper">
+                    <app-custom-select
+                      id="cargo"
+                      formControlName="cargo"
+                      [options]="cargosDisponiveis"
+                      labelKey="label"
+                      valueKey="value"
+                      [error]="isFieldInvalid('cargo')"
+                      placeholder="Selecione...">
+                    </app-custom-select>
+                  </div>
+                  <span class="error-msg" *ngIf="isFieldInvalid('cargo')">Cargo obrigatório.</span>
+                </div>
+                <div class="form-group span-2" *ngIf="form.get('cargo')?.value?.includes('COORDENADOR')">
+                  <label for="cursoId">Curso Vinculado (Apenas Coordenadores)</label>
+                  <div class="select-wrapper">
+                    <app-custom-select
+                      id="cursoId"
+                      formControlName="cursoId"
+                      [options]="listaCursos"
+                      labelKey="nome"
+                      valueKey="id"
+                      [includeEmptyOption]="true"
+                      emptyOptionLabel="Selecione o curso..."
+                      [searchable]="true"
+                      [searchKeys]="['nome']"
+                      [error]="isFieldInvalid('cursoId')">
+                    </app-custom-select>
+                  </div>
+                  <span class="error-msg" *ngIf="isFieldInvalid('cursoId')">Vínculo obrigatório.</span>
+                </div>
+              </div>
+            </section>
+            <section class="form-section">
+              <h3><i class="bi bi-key"></i> Credenciais</h3>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="senha">Nova Senha</label>
+                  <div class="password-wrapper">
+                    <input [type]="showPassword ? 'text' : 'password'" id="senha" formControlName="senha" placeholder="••••••" autocomplete="new-password">
+                    <i class="bi" [class.bi-eye-slash]="showPassword" [class.bi-eye]="!showPassword" (click)="togglePassword()"></i>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="confirmarSenha">Confirmar Senha</label>
+                  <div class="password-wrapper">
+                    <input [type]="showPassword ? 'text' : 'password'" id="confirmarSenha" formControlName="confirmarSenha" placeholder="••••••" autocomplete="new-password">
+                  </div>
+                  <span class="error-msg" *ngIf="form.errors?.['mismatch'] && form.get('confirmarSenha')?.touched">
+                    As senhas não coincidem.
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="form-footer">
+            <a routerLink="/usuarios" class="btn-cancel">Cancelar</a>
+            <button type="submit" class="btn-save"
+                    [disabled]="form.invalid || submitting">
+              <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2"></span>
+              {{ isEditMode ? 'Salvar Alterações' : 'Cadastrar Usuário' }}
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+  <div class="cropper-overlay" *ngIf="showCropper">
+    <div class="cropper-card">
+      <div class="cropper-header">
+        <h3>Ajustar Foto</h3>
+        <button type="button" class="btn-close" (click)="cancelCropper()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="cropper-body">
+        <image-cropper
+          [imageChangedEvent]="imageChangedEvent"
+          [maintainAspectRatio]="true"
+          [aspectRatio]="1 / 1"
+          format="png"
+          (imageCropped)="imageCropped($event)"
+          [resizeToWidth]="500"
+          [roundCropper]="true"
+          [canvasRotation]="0"
+          [transform]="{}"
+          [alignImage]="'center'"
+          [style.display]="'block'"
+        ></image-cropper>
+      </div>
+      <div class="cropper-footer">
+        <button type="button" class="btn-cancel" (click)="cancelCropper()">Cancelar</button>
+        <button type="button" class="btn-confirm" (click)="confirmUpload()">
+          <i class="bi bi-check-lg"></i> Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

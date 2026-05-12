@@ -1,0 +1,139 @@
+<div class="parallax-page">
+  <header class="hero-fixed">
+    <div class="lava-container">
+      <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+      <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+      <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+    </div>
+    <div class="hero-content container">
+      <div class="hero-text animate-up">
+        <span class="hero-tag">Agenda & Suporte</span>
+        <h1 class="display-title">ATENDIMENTOS</h1>
+        <p class="hero-subtitle">
+          Gerencie agendamentos e acompanhe o histórico de <strong>{{ allAtendimentos.length }} sessões</strong>.
+        </p>
+      </div>
+    </div>
+    <div class="scroll-indicator animate-bounce">
+      <span class="mouse"><span class="wheel"></span></span>
+      <p>Role para ver</p>
+    </div>
+  </header>
+
+  <div class="scroll-container">
+    <div class="hero-spacer"></div>
+
+    <main class="content-sheet">
+      <div class="sticky-toolbar-wrapper">
+        <div class="glass-toolbar">
+
+          <div class="toolbar-start">
+            <div class="search-group">
+              <i class="bi bi-search"></i>
+              <input type="text" [formControl]="searchControl" placeholder="Buscar por aluno, profissional...">
+            </div>
+          </div>
+
+          <div class="toolbar-end">
+            <button class="btn-clean" (click)="clearFilters()" *ngIf="hasActiveFilters()">
+              Limpar Filtros
+            </button>
+
+            <div class="dropdown custom-dropdown" #dropdownRef>
+              <button class="btn-filter" (click)="toggleDropdown()" [class.active]="selectedStatus.size > 0">
+                <span>{{ selectedStatus.size > 0 ? selectedStatus.size + ' Selecionados' : 'Status' }}</span>
+                <i class="bi bi-chevron-down small ms-1"></i>
+              </button>
+
+              <div class="dropdown-menu-custom shadow-lg" [class.show]="dropdownOpen" (click)="$event.stopPropagation()">
+                <div class="dropdown-search">
+                  <input [formControl]="statusSearchControl" placeholder="Filtrar status...">
+                </div>
+                <div class="scroll-area">
+                  <label class="dropdown-item">
+                    <input type="checkbox" [checked]="selectedStatus.size === 0" (change)="toggleAllStatus()">
+                    <span>Todos os Status</span>
+                  </label>
+                  <label *ngFor="let status of filteredStatusOptions" class="dropdown-item">
+                    <input type="checkbox" [checked]="selectedStatus.has(status)" (change)="toggleFilterStatus(status)">
+                    <span class="text-truncate">{{ status }}</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <a *ngIf="!isCoordenadorCurso || isCoordenadorNaapi" routerLink="/atendimentos/novo" class="btn-new">
+              <i class="bi bi-plus-lg"></i> <span class="d-none d-md-inline">Novo Atendimento</span>
+            </a>
+          </div>
+
+          <div class="status-pills">
+            <button class="pill-btn" [class.active]="filterPeriodo === 'TODOS'" (click)="setPeriodo('TODOS')">Todos</button>
+            <button class="pill-btn" [class.active]="filterPeriodo === 'HOJE'" (click)="setPeriodo('HOJE')">Hoje</button>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="cards-grid container">
+        <a *ngFor="let item of visibleAtendimentos; let i = index"
+          [routerLink]="['/atendimentos', getAtendimentoSlug(item)]"
+          class="atendimento-card"
+          [style.animation-delay]="(i * 50) + 'ms'">
+          <div class="card-inner">
+            <div class="card-header">
+              <div class="date-wrapper">
+                <span class="day">{{ item.dataHora | date:'dd' }}</span>
+                <span class="month">{{ item.dataHora | date:'MMM' | uppercase }}</span>
+              </div>
+              <div class="badges-container">
+                <span class="status-pill" [ngClass]="getStatusClass(item)">
+                  {{ getStatusLabel(item) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <h3 class="name" [title]="item.nomeAluno">
+                {{ item.nomeAluno || 'Aluno não informado' }}
+              </h3>
+              <p class="info-row type">
+                <i class="bi bi-bookmarks-fill"></i>
+                <span class="text-truncate">{{ item.nomeTipoAtendimento || 'Geral' }}</span>
+              </p>
+              <p class="info-row prof">
+                <i class="bi bi-person-workspace"></i>
+                <span class="text-truncate">{{ getResponsaveisResumo(item) }}</span>
+              </p>
+            </div>
+
+            <div class="card-footer">
+              <div class="info-group">
+                <span class="label">Horário</span>
+                <span class="value">
+                  <i class="bi bi-clock me-1"></i>{{ item.dataHora | date:'HH:mm' }}
+                </span>
+              </div>
+              <div class="arrow-btn">
+                <i class="bi bi-arrow-right"></i>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="list-footer" *ngIf="visibleAtendimentos.length < filteredAtendimentos.length">
+        <button class="btn-load-more" (click)="loadMore()" [disabled]="isLoadingMore">
+          {{ isLoadingMore ? 'Carregando...' : 'Carregar Mais' }}
+        </button>
+      </div>
+
+      <div *ngIf="filteredAtendimentos.length === 0" class="empty-state animate-up">
+          <div class="empty-icon"><i class="bi bi-search"></i></div>
+          <h3>Nenhum resultado</h3>
+          <p>Tente ajustar os filtros selecionados.</p>
+          <button class="btn-reset" (click)="clearFilters()">Limpar tudo</button>
+      </div>
+    </main>
+  </div>
+</div>

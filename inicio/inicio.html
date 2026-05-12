@@ -1,0 +1,107 @@
+<div class="n-page-wrapper">
+  <div class="n-header-bg">
+    <header class="n-header container">
+      <p class="n-date">{{ dataExtenso }}</p>
+      <h1 class="n-welcome">Olá, {{ usuarioNome }}<span>.</span></h1>
+    </header>
+  </div>
+  <section class="n-scroll-area" #scrollSection>
+    <div class="n-sticky">
+      <div class="lava-container">
+        <div class="blob-lava blob-1"
+             [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+        <div class="blob-lava blob-2"
+             [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+        <div class="blob-lava blob-3"
+             [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+      </div>
+      <div *ngFor="let slide of slides; let i = index"
+          class="n-slide-item"
+          [class.active]="i === slideAtivo"
+          [class.exit]="i < slideAtivo"
+          [style.opacity]="i === slideAtivo ? slideOpacity : null">
+        <div class="n-slide-content">
+          <div class="n-icon-box d-flex justify-content-center gap-2">
+            <i *ngFor="let item of [].constructor(i + 1)" class="bi bi-universal-access"></i>
+          </div>
+          <h2 class="n-title">{{ slide.titulo }}</h2>
+          <p class="n-desc">{{ slide.descricao }}</p>
+          <a *ngIf="slide.link" [routerLink]="slide.link" class="n-btn">
+            {{ slide.linkTexto }} <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+        </div>
+      </div>
+      <div class="n-dots">
+        <div *ngFor="let s of slides; let i = index" class="n-dot" [class.active]="i === slideAtivo"></div>
+      </div>
+    </div>
+  </section>
+  <section class="n-stats-scroll-area" #statsSection>
+    <div class="n-stats-sticky">
+      <div class="stats-decor">
+        <svg class="decor-circle dashed" viewBox="0 0 600 600">
+          <circle cx="300" cy="300" r="280" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="10 15" />
+        </svg>
+        <svg class="decor-circle solid" viewBox="0 0 400 400">
+          <circle cx="200" cy="200" r="190" fill="none" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+      </div>
+      <div class="stats-content-wrapper">
+        <div *ngFor="let card of statsCards; let i = index"
+            class="stat-display-item"
+            [class.active]="i === activeStatIndex"
+            [class.prev]="i < activeStatIndex"
+            [class.next]="i > activeStatIndex">
+          <div class="stat-value-big" [style.color]="card.color">{{ card.value }}</div>
+          <div class="stat-info">
+            <h3 class="stat-label">{{ card.label }}</h3>
+            <p class="stat-desc">{{ card.desc }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="container n-reveal-section" #chartsSection [class.revealed]="chartsVisible">
+    <div class="n-charts-layout"
+        [style.display]="isProfessor ? 'flex' : 'grid'"
+        [style.justify-content]="isProfessor ? 'center' : ''">
+      <div class="n-chart-column hover-glow" *ngIf="!isProfessor">
+        <h4 class="n-chart-head">{{ tituloGraficoCursos }}</h4>
+        <div *ngIf="cursosChartData && cursosChartData.length > 0; else noDataCursos" class="bars-container">
+          <div *ngFor="let item of cursosChartData" class="n-bar-row">
+            <div class="n-bar-info">
+              <span class="name">{{ item.nome }}</span>
+              <span class="val">{{ item.valor }}</span>
+            </div>
+            <div class="n-bar-track">
+              <div class="n-bar-fill" [style.width]="chartsVisible ? getBarPercentage(item.valor) : '0%'"></div>
+            </div>
+          </div>
+        </div>
+        <ng-template #noDataCursos><div class="empty-state">Sem dados para exibir.</div></ng-template>
+      </div>
+      <div class="n-chart-column center hover-glow"
+          [style.width]="isProfessor ? '100%' : ''"
+          [style.max-width]="isProfessor ? '550px' : ''">
+        <h4 class="n-chart-head">DIAGNÓSTICOS</h4>
+        <div class="donut-interactive-wrapper" *ngIf="totalDiagnosticos > 0; else noDataDiagnostico">
+          <svg viewBox="0 0 36 36" class="n-donut-svg">
+            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+            <circle *ngFor="let seg of donutSegments" class="donut-segment" cx="18" cy="18" r="15.9155" fill="transparent" stroke-width="3"
+                    [attr.stroke]="seg.color" [attr.stroke-dasharray]="seg.dashArray" [attr.stroke-dashoffset]="seg.dashOffset"
+                    (mouseenter)="hoveredSegment = seg" (mouseleave)="hoveredSegment = null">
+            </circle>
+          </svg>
+          <div class="donut-text">
+            <span class="value animate-pop">{{ donutCenterValue }}</span>
+            <span class="label text-truncate">{{ donutCenterLabel }}</span>
+          </div>
+        </div>
+        <ng-template #noDataDiagnostico><div class="empty-state">Sem diagnósticos.</div></ng-template>
+      </div>
+    </div>
+  </section>
+  <section class="container pb-5">
+    <app-aluno-vitrine [alunos]="alunosVitrine"></app-aluno-vitrine>
+  </section>
+</div>

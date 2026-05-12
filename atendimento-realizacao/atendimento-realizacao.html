@@ -1,0 +1,117 @@
+<div class="parallax-page">
+  <div class="lava-container">
+    <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+    <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+    <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+  </div>
+  <div class="form-wrapper animate-up" *ngIf="atendimento && !loading">
+    <div class="glass-container">
+      <div class="form-header">
+        <a (click)="goBack()" class="back-link">
+          <i class="bi bi-arrow-left-short"></i> VOLTAR
+        </a>
+        <div class="header-content">
+          <span class="badge-tag">Conclusão</span>
+          <h1>Registro de Realização</h1>
+          <p>Formalize a execução do atendimento e anexe evidências se necessário.</p>
+        </div>
+      </div>
+      <div class="context-summary">
+        <div class="summary-item">
+          <label>DISCENTE</label>
+          <strong>{{ atendimento.nomeAluno }}</strong>
+        </div>
+        <div class="summary-item">
+          <label>TIPO DE ATENDIMENTO</label>
+          <strong>{{ atendimento.nomeTipoAtendimento }}</strong>
+        </div>
+        <div class="summary-item">
+          <label>DATA AGENDADA</label>
+          <strong>{{ atendimento.dataHora | date:'dd/MM/yyyy' }} às {{ atendimento.dataHora | date:'HH:mm' }}</strong>
+        </div>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="main-form">
+        <div class="form-body">
+          <section class="form-section">
+            <h3><i class="bi bi-clipboard-check"></i> Dados da Execução</h3>
+            <div class="form-grid">
+              <div class="form-group span-2">
+                <label>Situação Final *</label>
+                <app-custom-select
+                  formControlName="status"
+                  [options]="statusOptions"
+                  labelKey="label"
+                  valueKey="value">
+                </app-custom-select>
+              </div>
+              <div class="form-group span-2">
+                <label>
+                  {{ isStatusRealizado ? 'Relatório Técnico / Detalhes da Execução *' : 'Justificativa da Falta/Cancelamento *' }}
+                </label>
+                <textarea formControlName="descricao"
+                          rows="8"
+                          placeholder="Descreva detalhadamente o que foi trabalhado, a metodologia aplicada, observações comportamentais ou o motivo da não realização..."></textarea>
+                <span class="error-msg" *ngIf="form.get('descricao')?.invalid && form.get('descricao')?.touched">
+                  Este campo é obrigatório e deve ser detalhado.
+                </span>
+              </div>
+            </div>
+          </section>
+          <section class="form-section">
+            <h3><i class="bi bi-paperclip"></i> Documentação (Opcional)</h3>
+            <div class="form-group">
+              <label>Anexar Lista de Presença, Atividade ou Documento</label>
+              <div class="custom-file-upload">
+                <input type="file" id="fileRealizacao" class="hidden-input"
+                       (change)="onFileSelected($event)"
+                       accept=".pdf, .jpg, .jpeg, .png, .doc, .docx">
+                <label for="fileRealizacao" class="upload-dropzone" [class.has-file]="arquivoSelecionado">
+                  <div class="upload-placeholder" *ngIf="!arquivoSelecionado">
+                    <div class="icon-circle">
+                      <i class="bi bi-cloud-arrow-up-fill"></i>
+                    </div>
+                    <span class="main-text">Clique para selecionar arquivo</span>
+                    <span class="sub-text">PDF, Imagens ou Word (Máx 10MB)</span>
+                  </div>
+                  <div class="file-selected" *ngIf="arquivoSelecionado">
+                    <div class="icon-circle success">
+                      <i class="bi bi-check-lg"></i>
+                    </div>
+                    <span class="file-name">{{ arquivoSelecionado.name }}</span>
+                    <span class="file-size">{{ (arquivoSelecionado.size / 1024 / 1024) | number:'1.1-2' }} MB</span>
+                    <button type="button" class="btn-remove-file" (click)="removerArquivo(); $event.preventDefault();">Remover</button>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </section>
+          <section class="form-section">
+            <div class="privacy-card" [class.active]="form.get('privado')?.value">
+                <div class="icon-wrapper">
+                  <i class="bi" [class.bi-lock-fill]="form.get('privado')?.value" [class.bi-unlock-fill]="!form.get('privado')?.value"></i>
+                </div>
+                <div class="text-wrapper">
+                  <label class="main-label">Sigilo do Relatório</label>
+                  <span class="sub-label">
+                    {{ form.get('privado')?.value ? 'Acesso restrito apenas à coordenação e direção.' : 'Visível para a equipe técnica autorizada.' }}
+                  </span>
+                </div>
+                <label class="custom-switch">
+                  <input type="checkbox" formControlName="privado">
+                  <span class="slider"></span>
+                </label>
+            </div>
+          </section>
+        </div>
+        <div class="form-footer">
+          <button type="button" class="btn-cancel" (click)="goBack()">Cancelar</button>
+          <button type="submit" class="btn-save" [disabled]="form.invalid || submitting">
+            <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2"></span>
+            <i class="bi bi-check2-circle me-2" *ngIf="!submitting"></i>
+            Finalizar Atendimento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

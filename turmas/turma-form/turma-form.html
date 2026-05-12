@@ -1,0 +1,152 @@
+<div class="parallax-page">
+  <div class="lava-container">
+    <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+    <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+    <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+  </div>
+  <div class="form-wrapper animate-up">
+    <div class="glass-container">
+      <div class="form-header">
+        <a (click)="goBack()" class="back-link">
+          <i class="bi bi-arrow-left-short"></i> VOLTAR
+        </a>
+        <div class="header-content">
+          <span class="badge-tag">{{ isEditMode ? 'Edição' : 'Cadastro' }}</span>
+          <h1>{{ isEditMode ? 'Editar Turma' : 'Nova Turma' }}</h1>
+          <p>Preencha as informações acadêmicas da turma.</p>
+        </div>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="main-form">
+        <div class="form-body">
+          <section class="form-section">
+            <h3><i class="bi bi-mortarboard"></i> Dados Acadêmicos</h3>
+            <div class="form-grid">
+              <div class="form-group span-2">
+                  <label for="nome">Identificação da Turma</label>
+                  <input type="text" id="nome" formControlName="nome" placeholder="Ex: Informática 1A - 2024"
+                         [class.error]="isFieldInvalid('nome')">
+                  <span class="error-msg" *ngIf="isFieldInvalid('nome')">O nome é obrigatório.</span>
+              </div>
+              <div class="form-group">
+                  <label for="tipoTurma">Tipo da turma</label>
+                  <app-custom-select
+                    id="tipoTurma"
+                    formControlName="tipoTurma"
+                    [options]="tipoTurmaOptions"
+                    labelKey="label"
+                    valueKey="value">
+                  </app-custom-select>
+              </div>
+              <div class="form-group span-2">
+                  <label for="cursoId">Curso Vinculado</label>
+                  <div *ngIf="isCoordenadorRestrito" class="select-wrapper disabled-input">
+                    <input type="text" [value]="cursoCoordenadoNome || 'Carregando...'" disabled readonly>
+                    <i class="bi bi-lock-fill"></i>
+                  </div>
+                  <div *ngIf="!isCoordenadorRestrito" class="select-wrapper">
+                      <app-custom-select
+                        id="cursoId"
+                        formControlName="cursoId"
+                        [options]="availableCursos"
+                        labelKey="nome"
+                        valueKey="id"
+                        [searchable]="true"
+                        [searchKeys]="['nome']"
+                        [error]="isFieldInvalid('cursoId')"
+                        placeholder="Selecione o curso...">
+                      </app-custom-select>
+                  </div>
+                  <span class="error-msg" *ngIf="isFieldInvalid('cursoId') && !isCoordenadorRestrito">O curso é obrigatório.</span>
+              </div>
+              <div class="form-group span-2">
+                  <label for="professorId">Docente Responsável</label>
+                  <app-custom-select
+                    id="professorId"
+                    formControlName="professorId"
+                    [options]="professores"
+                    labelKey="nome"
+                    valueKey="id"
+                    [includeEmptyOption]="true"
+                    emptyOptionLabel="Sem professor definido"
+                    [searchable]="true"
+                    [searchKeys]="['nome']">
+                  </app-custom-select>
+              </div>
+              <div class="form-group">
+                  <label for="codigo">Código da Turma</label>
+                  <input type="text" id="codigo" formControlName="codigo" placeholder="Ex: T-2024-1A">
+              </div>
+              <div class="form-group">
+                  <label for="modalidade">Modalidade</label>
+                  <app-custom-select
+                    id="modalidade"
+                    formControlName="modalidade"
+                    [options]="modalidadeOptions"
+                    labelKey="label"
+                    valueKey="value">
+                  </app-custom-select>
+              </div>
+              <div class="form-group span-2">
+                  <label for="situacao">Situação</label>
+                  <app-custom-select
+                    id="situacao"
+                    formControlName="situacao"
+                    [options]="situacaoOptions"
+                    labelKey="label"
+                    valueKey="value">
+                  </app-custom-select>
+              </div>
+              <div class="form-group span-2">
+                <label for="horario">Horário</label>
+                <input type="text" id="horario" formControlName="horario" placeholder="Ex: Seg e Qua 07:00 às 08:40">
+              </div>
+              <div class="form-group span-2">
+                <label for="local">Local</label>
+                <input type="text" id="local" formControlName="local" placeholder="Ex: Sala 3 - Bloco B">
+              </div>
+              <div class="form-group">
+                <label for="ano">Ano Letivo</label>
+                <input type="number" id="ano" formControlName="ano" placeholder="Ex: 2024" min="2000" max="2100">
+              </div>
+              <div class="form-group span-2">
+                <label>Período Letivo</label>
+                <div class="periodo-letivo-row">
+                  <input type="date" formControlName="periodoInicio" placeholder="Data de Início">
+                  <span class="periodo-sep">até</span>
+                  <input type="date" formControlName="periodoFim" placeholder="Data de Fim">
+                </div>
+              </div>
+              <div class="form-group" *ngIf="!isTecnico">
+                  <label for="semestre">Semestre</label>
+                  <app-custom-select
+                    id="semestre"
+                    formControlName="semestre"
+                    [options]="semestreOptions"
+                    labelKey="label"
+                    valueKey="value">
+                  </app-custom-select>
+              </div>
+              <div class="form-group span-2" *ngIf="isTecnico">
+                  <label for="turno">Turno</label>
+                  <app-custom-select
+                    id="turno"
+                    formControlName="turno"
+                    [options]="turnoOptions"
+                    labelKey="label"
+                    valueKey="value">
+                  </app-custom-select>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="form-footer">
+          <button type="button" class="btn-cancel" (click)="onCancel()">Cancelar</button>
+          <button type="submit" class="btn-save" [disabled]="form.invalid || submitting || (isEditMode && form.pristine)">
+            <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2"></span>
+            {{ isEditMode ? 'Salvar Alterações' : 'Criar Turma' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

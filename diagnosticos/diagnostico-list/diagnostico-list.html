@@ -1,0 +1,119 @@
+<div class="parallax-page">
+  <header class="hero-fixed">
+    <div class="lava-container">
+      <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+      <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+      <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+    </div>
+    <div class="hero-content container">
+      <div class="hero-text animate-up">
+        <span class="hero-tag">Saúde & Inclusão</span>
+        <h1 class="display-title">CATÁLOGO & CIDs</h1>
+        <p class="hero-subtitle">Base de referência com <strong>{{ allDiagnosticos.length }} diagnósticos</strong> cadastrados.</p>
+      </div>
+    </div>
+    <div class="scroll-indicator animate-bounce">
+      <span class="mouse"><span class="wheel"></span></span>
+      <p>Role para ver</p>
+    </div>
+  </header>
+
+  <div class="scroll-container">
+    <div class="hero-spacer"></div>
+
+    <main class="content-sheet">
+      <div class="sticky-toolbar-wrapper">
+        <div class="glass-toolbar">
+
+          <div class="toolbar-start">
+            <div class="search-group">
+              <i class="bi bi-search"></i>
+              <input type="text" [formControl]="searchControl" placeholder="Buscar por código ou nome do diagnóstico...">
+            </div>
+          </div>
+
+          <div class="toolbar-end">
+            <button class="btn-clean" (click)="clearFilters()" *ngIf="searchControl.value">
+              Limpar Busca
+            </button>
+            <button class="btn-new" (click)="openFormModal()">
+              <i class="bi bi-plus-lg"></i>
+              <span class="d-none d-md-inline">Novo Diagnóstico</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="cid-grid container">
+        <div *ngFor="let item of visibleDiagnosticos; let i = index"
+             class="cid-card animate-up"
+             [style.animation-delay]="(i * 30) + 'ms'"
+             (click)="editDiagnostico(item, $event)">
+          <div class="card-inner">
+            <div class="card-accent"></div>
+            <div class="card-header">
+              <div class="cid-badge">
+                <span class="cid-label">CÓDIGO</span>
+                <span class="cid-code">{{ item.cid }}</span>
+              </div>
+              <div class="type-tag">
+                <i class="bi bi-shield-check"></i>
+                <span>CID-10</span>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <h3 class="name" [title]="item.nome">{{ item.nome }}</h3>
+              <div class="metadata">
+                <i class="bi bi-info-circle"></i>
+                <span>Classificação Internacional de Doenças</span>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <div class="actions-group">
+                <button class="action-btn delete" (click)="deleteDiagnostico(item, $event)" title="Excluir">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+              <button class="detail-link" title="Ver detalhes">
+                <i class="bi bi-arrow-right-short"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="list-footer" *ngIf="visibleDiagnosticos.length < filteredDiagnosticos.length">
+        <button class="btn-load-more" (click)="loadMore()" [disabled]="isLoadingMore">
+          {{ isLoadingMore ? 'Carregando...' : 'Carregar Mais' }}
+        </button>
+      </div>
+
+      <div *ngIf="filteredDiagnosticos.length === 0" class="empty-state animate-up">
+        <div class="empty-icon"><i class="bi bi-search"></i></div>
+        <h3>Nenhum resultado</h3>
+        <p>Tente ajustar os filtros selecionados.</p>
+        <button class="btn-reset" (click)="clearFilters()">Limpar tudo</button>
+      </div>
+    </main>
+
+    <div class="modal-overlay" *ngIf="diagnosticoToDelete" (click)="cancelDelete()">
+      <div class="modal-confirm" (click)="$event.stopPropagation()">
+        <div class="modal-icon">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+        <h3>Excluir Diagnóstico?</h3>
+        <p>
+          Você está prestes a excluir o item <strong>{{ diagnosticoToDelete.cid }} - {{ diagnosticoToDelete.nome }}</strong>.<br>
+          Esta ação não pode ser desfeita.
+        </p>
+        <div class="modal-actions">
+          <button class="btn-cancel" (click)="cancelDelete()">Cancelar</button>
+          <button class="btn-confirm" (click)="confirmDelete()">Sim, Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

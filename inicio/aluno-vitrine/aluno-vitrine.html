@@ -1,0 +1,42 @@
+<div class="vitrine-container">
+  <div class="vitrine-header">
+    <h3>DISCENTES COM PRIORIDADE</h3>
+    <div class="counter">
+      <span class="current">{{ activeIndex + 1 }}</span>
+      <span class="divider">/</span>
+      <span class="total">{{ alunos.length }}</span>
+    </div>
+  </div>
+  <div class="carousel-wrapper">
+    <button class="nav-btn prev" (click)="scrollLeft()" [disabled]="activeIndex === 0">
+      <i class="bi bi-chevron-left"></i>
+    </button>
+    <div class="n-3d-track" #track (scroll)="onScroll()">
+      <div class="spacer"></div>
+      <div *ngFor="let aluno of alunos; let i = index"
+          class="n-3d-card"
+          [class.active]="i === activeIndex"
+          [routerLink]="['/alunos', getAlunoSlug(aluno)]">
+        <div class="card-inner">
+          <div class="card-visual">
+            <img *ngIf="aluno.foto" [src]="aluno.foto" [alt]="aluno.nome">
+            <div *ngIf="!aluno.foto" class="avatar-fallback">{{ getInitials(aluno.nome) }}</div>
+            <div class="overlay"></div>
+          </div>
+          <div class="card-info">
+            <span class="course">{{ aluno.curso?.nome || 'Curso Geral' }}</span>
+            <h4 class="name">{{ aluno.nome }}</h4>
+            <div class="status-line" [class.active]="aluno.status === 'ATIVO'"></div>
+          </div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <button class="nav-btn next" (click)="scrollRight()" [disabled]="activeIndex === alunos.length - 1">
+      <i class="bi bi-chevron-right"></i>
+    </button>
+  </div>
+  <div *ngIf="!alunos || alunos.length === 0" class="empty-state">
+    <p>Nenhum aluno para exibir.</p>
+  </div>
+</div>

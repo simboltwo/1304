@@ -1,0 +1,81 @@
+<div class="login-page-container">
+  <div class="grain-layer"></div>
+  <div class="lava-container">
+        <div class="blob-lava blob-1"
+             [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+        <div class="blob-lava blob-2"
+             [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+        <div class="blob-lava blob-3"
+             [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+      </div>
+  <div class="login-card-wrapper">
+    <div class="brand-panel">
+      <div class="logos-container">
+        <img src="assets/CEFET-MG_simplificada-negativo.webp" class="logo-cefet" alt="CEFET-MG" width="200" height="100">
+      </div>
+    </div>
+    <div class="form-panel">
+      <img src="assets/NAAPI-TM_positivo.png" class="logo-naapi" alt="Núcleo de Acessibilidade">
+      <div class="header">
+        <p>Acesse o Portal do Núcleo de Acessibilidade e Apoio à Inclusão do CEFET-MG campus Timóteo.</p>
+      </div>
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+        <div class="premium-field" [class.has-error]="submitted && f['email'].errors">
+          <input
+            type="email"
+            formControlName="email"
+            id="email"
+            required
+            autocomplete="email"
+            placeholder=" ">
+          <label for="email">E-mail</label>
+          <div class="focus-line"></div>
+          @if (submitted && f['email'].errors) {
+            <span class="error-msg">
+              @if (f['email'].errors['required']) {
+                <span>O e-mail é obrigatório</span>
+              }
+              @if (f['email'].errors['email']) {
+                <span>Formato de e-mail inválido</span>
+              }
+            </span>
+          }
+        </div>
+        <div class="premium-field" [class.has-error]="submitted && f['senha'].errors">
+          <input
+            type="password"
+            formControlName="senha"
+            id="senha"
+            required
+            autocomplete="current-password"
+            placeholder=" ">
+          <label for="senha">Senha</label>
+          <div class="focus-line"></div>
+          @if (submitted && f['senha'].errors) {
+            <span class="error-msg">
+              Senha obrigatória
+            </span>
+          }
+        </div>
+        <label class="remember-row">
+          <input type="checkbox" formControlName="rememberMe" class="remember-input">
+          <span class="remember-box" aria-hidden="true"></span>
+          <span class="remember-text">Lembrar de mim</span>
+        </label>
+        <button type="submit" class="btn-login" [disabled]="isLoading">
+          @if (!isLoading) {
+            <span>ACESSAR</span>
+          } @else {
+            <div class="loader"></div>
+          }
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+<svg class="grain-filter-svg">
+  <filter id="subtleGrain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
+    <feColorMatrix type="saturate" values="0" />
+  </filter>
+</svg>

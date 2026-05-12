@@ -1,0 +1,228 @@
+<div class="parallax-page">
+  <div class="lava-container">
+    <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+    <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+    <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+  </div>
+
+  <div *ngIf="loading" class="loading-screen animate-fade-in">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p>Carregando dados da turma...</p>
+  </div>
+
+  <div class="product-page-container animate-slide-up" *ngIf="turma && !loading">
+    <div class="nav-top">
+      <a (click)="goBack()" class="back-link">
+          <i class="bi bi-arrow-left-short"></i> VOLTAR
+        </a>
+    </div>
+
+    <div class="product-grid">
+      <aside class="product-gallery">
+        <div class="sticky-gallery">
+          <div class="main-image-wrapper date-visual animate-zoom-in">
+            <div class="floating-status status-primary">
+              <span class="dot"></span> {{ getSituacaoTurmaLabel() }}
+            </div>
+            <div class="date-card-big">
+              <span class="day">{{ getInitials(turma.nome) }}</span>
+              <span class="month">TURMA</span>
+              <span class="year">{{ turma.codigo || 'S/ CÓDIGO' }}</span>
+            </div>
+          </div>
+
+          <div class="stats-row animate-stagger-1">
+            <div class="stat-card">
+              <div class="icon-box"><i class="bi bi-people-fill"></i></div>
+              <div class="info">
+                <span class="val">{{ matriculas.length || 0 }}</span>
+                <span class="lbl">Alunos</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="icon-box"><i class="bi bi-calendar-event"></i></div>
+              <div class="info">
+                <span class="val">{{ getPeriodoLabel() }}</span>
+                <span class="lbl">{{ turma.tipoTurma === 'TECNICO' ? 'Ano' : 'Semestre' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="glass-content">
+        <header class="info-header animate-stagger-2">
+          <div class="brand-line">
+            <span class="brand-tag">TURMA ACADÊMICA</span>
+          </div>
+          <h1 class="product-title">{{ turma.nome }}</h1>
+          <h2 class="product-subtitle">
+            <i class="bi bi-mortarboard-fill me-2"></i>
+            {{ turma.curso?.nome || 'Curso não informado' }}
+          </h2>
+          <div class="main-actions">
+            <button class="btn-primary-glow" (click)="onEdit()" *ngIf="!isProfessor">
+              <i class="bi bi-pencil-square"></i> EDITAR TURMA
+            </button>
+            <button class="btn-secondary-glass" (click)="openAddAluno()" *ngIf="!isProfessor">
+              <i class="bi bi-person-plus"></i> ADICIONAR ALUNO
+            </button>
+          </div>
+        </header>
+
+        <div class="product-specs animate-stagger-3">
+          <div class="tabs-nav">
+            <button [class.active]="activeTab === 'alunos'" (click)="activeTab = 'alunos'">
+              <i class="bi bi-person-lines-fill"></i> Alunos Matriculados
+            </button>
+            <button [class.active]="activeTab === 'info'" (click)="activeTab = 'info'">
+              <i class="bi bi-info-circle"></i> Detalhes & Horários
+            </button>
+          </div>
+
+          <div class="tab-pane fade-in" *ngIf="activeTab === 'alunos'">
+            <div *ngIf="!matriculas.length" class="empty-msg">
+              <i class="bi bi-people display-4 mb-3 d-block opacity-25"></i>
+              Nenhum aluno vinculado a esta turma.
+            </div>
+
+            <div class="student-list" *ngIf="matriculas.length">
+              <div *ngFor="let item of matriculas" class="student-item" [ngClass]="getStatusClass(item.status)">
+                <div class="avatar-circle">{{ item.nomeAluno.charAt(0) }}</div>
+                <div class="student-info">
+                  <strong>{{ item.nomeAluno }}</strong>
+                  <small>{{ item.matricula || 'Sem matrícula' }}</small>
+                  <span class="status-pill" [ngClass]="getStatusClass(item.status)">{{ getStatusLabel(item.status) }}</span>
+                  <span class="dependency-pill" *ngIf="item.emDependencia">Em dependência</span>
+                  <app-custom-select
+                    [ngModel]="item.status"
+                    (ngModelChange)="onChangeStatus(item.alunoId, $event)"
+                    [ngModelOptions]="{standalone: true}"
+                    [options]="statusOptions"
+                    labelKey="label"
+                    valueKey="value"
+                    [compact]="true"
+                    [disabled]="statusUpdatingId === item.alunoId">
+                  </app-custom-select>
+                  <label class="dependency-toggle" *ngIf="turma.tipoTurma === 'TECNICO'">
+                    <input type="checkbox" [checked]="item.emDependencia" [disabled]="statusUpdatingId === item.alunoId" (change)="onToggleDependencia(item.alunoId, $event)">
+                    <span>Aluno em dependência</span>
+                  </label>
+                </div>
+                <a class="student-action" [routerLink]="['/alunos', getMatriculaAlunoSlug(item)]" title="Ver aluno" (click)="$event.stopPropagation()">
+                  <i class="bi bi-chevron-right"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-pane fade-in" *ngIf="activeTab === 'info'">
+            <div class="spec-grid mt-4">
+              <div class="spec-item full-width">
+                <label>PROFESSOR RESPONSÁVEL</label>
+                <div class="file-chip">
+                  <i class="bi bi-person-badge-fill"></i>
+                  <span>{{ turma.professor?.nome || 'Não atribuído' }}</span>
+                </div>
+              </div>
+              <div class="spec-item">
+                <label>HORÁRIO</label>
+                <span class="value">{{ turma.horario || 'Não definido' }}</span>
+              </div>
+              <div class="spec-item">
+                <label>{{ turma.tipoTurma === 'TECNICO' ? 'ANO' : 'SEMESTRE' }}</label>
+                <span class="value">{{ getPeriodoLabel() }}</span>
+              </div>
+
+              <div class="spec-item">
+                <label>MODALIDADE</label>
+                <span class="value">{{ getModalidadeTurmaLabel() }}</span>
+              </div>
+              <div class="spec-item">
+                <label>LOCAL</label>
+                <span class="value">{{ turma.local || 'Não informado' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="showAddAluno" (click)="closeAddAluno()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-person-plus-fill me-2"></i> Adicionar aluno</h5>
+          <button type="button" class="btn-close" (click)="closeAddAluno()"></button>
+        </div>
+        <div class="modal-body">
+          <p>Selecione o aluno e o status inicial da matrícula.</p>
+
+          <div class="mb-3">
+            <label class="form-label">Aluno</label>
+            <div class="custom-dropdown" #alunoDropdownRef>
+              <button type="button" class="dropdown-trigger" (click)="toggleAlunoDropdown($event)" [class.open]="alunoDropdownOpen">
+                <span>{{ getSelectedAlunoLabel() }}</span>
+                <i class="bi bi-chevron-down dropdown-arrow" [class.rotate]="alunoDropdownOpen"></i>
+              </button>
+              <div class="dropdown-menu-custom" [class.show]="alunoDropdownOpen" [class.open-up]="alunoDropdownOpenUp">
+                <div class="dropdown-search" *ngIf="alunosDisponiveisTotal > searchThreshold">
+                  <i class="bi bi-search"></i>
+                  <input
+                    type="text"
+                    placeholder="Buscar por nome ou matricula"
+                    [(ngModel)]="searchAlunoTerm" />
+                </div>
+                <div class="dropdown-list">
+                  <button
+                    type="button"
+                    class="dropdown-item-custom"
+                    *ngFor="let aluno of alunosDisponiveisFiltrados"
+                    (click)="selectAluno(aluno)">
+                    <span class="name">{{ aluno.nome }}</span>
+                    <span class="meta">{{ aluno.matricula || 'Sem matrícula' }}</span>
+                  </button>
+                </div>
+                <div class="dropdown-footer" *ngIf="alunosDisponiveisTotal">
+                  Mostrando {{ alunosDisponiveisFiltrados.length }} de {{ alunosDisponiveisTotal }} alunos.
+                </div>
+                <div class="dropdown-empty" *ngIf="alunosDisponiveisTotal && alunosDisponiveisFiltrados.length === 0">
+                  Nenhum aluno encontrado.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Status da matrícula</label>
+            <app-custom-select
+              [(ngModel)]="selectedStatus"
+              [options]="statusOptions"
+              labelKey="label"
+              valueKey="value">
+            </app-custom-select>
+          </div>
+
+          <div class="mb-3" *ngIf="turma?.tipoTurma === 'TECNICO'">
+            <label class="dependency-toggle modal-toggle">
+              <input type="checkbox" [(ngModel)]="selectedEmDependencia">
+              <span>Aluno em dependência nesta matéria</span>
+            </label>
+          </div>
+
+          <div class="empty-hint" *ngIf="!alunosDisponiveisTotal">
+            Todos os alunos já estão matriculados nesta turma.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-cancel" (click)="closeAddAluno()">Cancelar</button>
+          <button type="button" class="btn btn-save" (click)="salvarMatricula()" [disabled]="!selectedAlunoId || savingMatricula || !alunosDisponiveis.length">
+            <span *ngIf="savingMatricula" class="spinner-border spinner-border-sm me-2"></span>
+            Salvar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

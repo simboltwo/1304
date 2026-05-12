@@ -1,0 +1,160 @@
+<div class="parallax-page">
+  <div class="lava-container">
+    <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+    <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+    <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+  </div>
+  <div class="form-wrapper animate-up">
+    <div class="split-layout">
+      <aside class="preview-section">
+        <h2 class="preview-title">Sua Identidade</h2>
+        <div class="id-badge-preview">
+          <div class="badge-top-bar">
+            <span class="system-name">NAAPI TIMÓTEO</span>
+            <div class="status-badge ativo">ATIVO</div>
+          </div>
+          <div class="badge-content">
+            <div class="badge-avatar-box">
+              <img *ngIf="usuario?.fotoUrl" [src]="usuario?.fotoUrl" class="avatar-img" alt="Foto de Perfil">
+              <div *ngIf="!usuario?.fotoUrl" class="initials">{{ getInitials(usuario?.nome || '') }}</div>
+              <label for="fileInput" class="edit-overlay" title="Alterar foto">
+                <i class="bi bi-camera-fill"></i>
+              </label>
+              <input type="file" id="fileInput" (change)="onFileSelected($event)" accept="image/*" hidden>
+            </div>
+            <h3 class="badge-name">{{ usuario?.nome || 'Seu Nome' }}</h3>
+            <div class="badge-role-pill">
+              {{ formatarCargo(usuario?.cargo || '') }}
+            </div>
+            <div class="badge-info-list">
+              <div class="info-row">
+                <i class="bi bi-envelope"></i>
+                <span class="text-truncate">{{ usuario?.email }}</span>
+              </div>
+              <div class="info-row">
+                <i class="bi bi-upc-scan"></i>
+                <span>{{ usuario?.matricula || '000000' }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="badge-dashed-footer">
+            <div class="footer-label">
+              <i class="bi bi-person-badge"></i> COLABORADOR NAAPI
+            </div>
+          </div>
+        </div>
+        <p class="hint-text">Mantenha seus dados sempre atualizados.</p>
+      </aside>
+      <main class="glass-form-container">
+        <div class="form-header">
+          <a (click)="goBack()" class="back-link">
+            <i class="bi bi-arrow-left-short"></i> VOLTAR
+          </a>
+          <div class="header-content">
+            <span class="badge-tag">Minha Conta</span>
+            <h1>Meu Perfil</h1>
+            <p>Gerencie seus dados pessoais e credenciais de acesso.</p>
+          </div>
+        </div>
+        <div *ngIf="loading" class="loading-state">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p>Carregando perfil...</p>
+        </div>
+        <form *ngIf="!loading" [formGroup]="perfilForm" (ngSubmit)="onSubmit()" class="main-form">
+          <div class="form-body">
+            <section class="form-section">
+              <h3><i class="bi bi-person-vcard"></i> Informações Básicas</h3>
+              <div class="form-grid">
+                <div class="form-group span-2">
+                  <label for="nome">Nome Completo</label>
+                  <input type="text" id="nome" formControlName="nome" [class.error]="isFieldInvalid('nome')">
+                  <span class="error-msg" *ngIf="isFieldInvalid('nome')">Nome é obrigatório.</span>
+                </div>
+                <div class="form-group">
+                  <label>E-mail Institucional</label>
+                  <input type="text" formControlName="email" class="readonly-input" readonly>
+                  <span class="field-hint"><i class="bi bi-lock-fill"></i> Não editável</span>
+                </div>
+                <div class="form-group">
+                  <label>Cargo / Função</label>
+                  <input type="text" formControlName="cargo" class="readonly-input" readonly>
+                  <span class="field-hint"><i class="bi bi-lock-fill"></i> Definido pelo Admin</span>
+                </div>
+                <div class="form-group">
+                  <label for="matricula">Matrícula / SIAPE</label>
+                  <input type="text" id="matricula" formControlName="matricula" [class.error]="isFieldInvalid('matricula')">
+                </div>
+                <div class="form-group">
+                  <label for="telefone">Telefone / WhatsApp</label>
+                  <input type="tel" id="telefone" formControlName="telefone" placeholder="(XX) XXXXX-XXXX">
+                </div>
+              </div>
+            </section>
+            <div class="divider-line"></div>
+            <section class="form-section">
+              <h3><i class="bi bi-shield-lock"></i> Segurança & Acesso</h3>
+              <p class="section-desc">Preencha apenas se desejar alterar sua senha atual.</p>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="senha">Nova Senha</label>
+                  <div class="password-wrapper">
+                    <input [type]="showPassword ? 'text' : 'password'" id="senha" formControlName="senha" placeholder="••••••" autocomplete="new-password">
+                    <i class="bi" [class.bi-eye-slash]="showPassword" [class.bi-eye]="!showPassword" (click)="togglePassword()"></i>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="confirmarSenha">Confirmar Nova Senha</label>
+                  <div class="password-wrapper">
+                    <input [type]="showPassword ? 'text' : 'password'" id="confirmarSenha" formControlName="confirmarSenha" placeholder="••••••" autocomplete="new-password">
+                  </div>
+                  <span class="error-msg" *ngIf="perfilForm.errors?.['mismatch'] && perfilForm.get('confirmarSenha')?.touched">
+                    As senhas não coincidem.
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="form-footer">
+            <a class="btn-cancel" (click)="resetForm()">
+              Limpar mudancas
+            </a>
+            <button type="submit" class="btn-save" [disabled]="submitting || perfilForm.invalid || perfilForm.pristine">
+              <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2"></span>
+              {{ submitting ? 'Salvando...' : 'Salvar Alterações' }}
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+</div>
+<div class="cropper-overlay" *ngIf="showCropper">
+  <div class="cropper-card">
+    <div class="cropper-header">
+      <h3>Ajustar Foto</h3>
+      <button class="btn-close" (click)="cancelCropper()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="cropper-body">
+      <image-cropper
+        [imageChangedEvent]="imageChangedEvent"
+        [maintainAspectRatio]="true"
+        [aspectRatio]="1 / 1"
+        format="png"
+        (imageCropped)="imageCropped($event)"
+        [resizeToWidth]="500"
+        [roundCropper]="true"
+        [canvasRotation]="0"
+        [transform]="{}"
+        [alignImage]="'center'"
+        [style.display]="'block'"
+        class="custom-cropper"
+      ></image-cropper>
+      </div>
+    <div class="cropper-footer">
+      <button class="btn-cancel" (click)="cancelCropper()">Cancelar</button>
+      <button class="btn-confirm" (click)="confirmUpload()">
+        <i class="bi bi-check-lg"></i> Salvar Foto
+      </button>
+    </div>
+  </div>
+</div>

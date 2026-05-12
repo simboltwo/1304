@@ -1,0 +1,146 @@
+<div class="parallax-page">
+  <div class="lava-container">
+    <div class="blob-lava blob-1" [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+    <div class="blob-lava blob-2" [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+    <div class="blob-lava blob-3" [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+  </div>
+  <div class="form-wrapper animate-up">
+    <div class="glass-container">
+      <div class="form-header">
+        <a (click)="goBack()" class="back-link">
+          <i class="bi bi-arrow-left-short"></i> VOLTAR
+        </a>
+        <div class="header-content">
+          <span class="badge-tag">{{ isEditMode ? 'Edição' : 'Agendamento' }}</span>
+          <h1>{{ isEditMode ? 'Editar Agendamento' : 'Novo Atendimento' }}</h1>
+          <p>Preencha as informações para {{ isEditMode ? 'atualizar o agendamento' : 'agendar a sessão' }}.</p>
+        </div>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="main-form">
+        <div class="form-body">
+          <section class="form-section">
+            <h3><i class="bi bi-person-bounding-box"></i> Discente</h3>
+            <div class="form-group" *ngIf="!alunoSelecionado && !isEditMode">
+              <label>Pesquisar Aluno</label>
+              <div class="search-input-wrapper">
+                <i class="bi bi-search"></i>
+                <input type="text"
+                       placeholder="Nome ou Matrícula..."
+                       (input)="onBuscaAlunoInput($event)"
+                       class="form-control">
+                <div class="search-results-dropdown shadow" *ngIf="alunosEncontrados.length > 0">
+                  <div class="result-item" *ngFor="let a of alunosEncontrados" (click)="selecionarAluno(a)">
+                    <div class="fw-bold">{{ a.nome }}</div>
+                    <small class="text-muted">{{ a.matricula }}</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="selected-student-card" *ngIf="alunoSelecionado">
+              <div class="d-flex align-items-center gap-3">
+                <div class="avatar-circle">{{ alunoSelecionado.nome.charAt(0).toUpperCase() }}</div>
+                <div>
+                  <h6 class="m-0 fw-bold">{{ alunoSelecionado.nome }}</h6>
+                  <small>{{ alunoSelecionado.matricula }}</small>
+                </div>
+              </div>
+              <button *ngIf="!isEditMode" type="button" class="btn-remove-student" (click)="removerAlunoSelecionado()">
+                <i class="bi bi-arrow-left-right"></i> Trocar
+              </button>
+            </div>
+          </section>
+          <section class="form-section">
+            <h3><i class="bi bi-calendar-event"></i> Dados do Atendimento</h3>
+            <div class="form-grid">
+              <div class="form-group span-2">
+                <label>Tipo de Atendimento</label>
+                <app-custom-select
+                  formControlName="tipoAtendimentoId"
+                  [options]="tipos"
+                  labelKey="nome"
+                  valueKey="id"
+                  [searchable]="true"
+                  [searchKeys]="['nome']"
+                  placeholder="Selecione o tipo...">
+                </app-custom-select>
+              </div>
+              <div class="form-group">
+                <label>Data</label>
+                <input type="date" formControlName="data" [min]="minDate">
+              </div>
+              <div class="form-group">
+                <label>Horário</label>
+                <input type="time" formControlName="horario">
+              </div>
+              <div class="form-group span-2" *ngIf="isEditMode">
+                <label>Agendado por</label>
+                <input type="text" [value]="criadorNome" readonly class="readonly-input">
+              </div>
+            </div>
+          </section>
+          <section class="form-section">
+            <h3><i class="bi bi-people"></i> Responsáveis pela Execução</h3>
+            <div class="responsaveis-container">
+              <div class="form-group">
+                <label>Adicionar Servidor/Técnico</label>
+                <div class="search-input-wrapper">
+                  <i class="bi bi-person-plus-fill"></i>
+                  <input #usuarioInput type="text"
+                         placeholder="Digite o nome para pesquisar..."
+                         (input)="onBuscaUsuarioInput($event)">
+                  <div class="search-results-dropdown shadow" *ngIf="usuariosEncontrados.length > 0">
+                    <div class="result-item" *ngFor="let u of usuariosEncontrados" (click)="adicionarResponsavel(u, usuarioInput)">
+                      <div class="fw-bold">{{ u.nome }}</div>
+                      <small class="text-muted">{{ u.email }}</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="chips-wrapper animate-fade-in">
+                <div class="user-chip" *ngFor="let resp of responsaveisSelecionados; let i = index">
+                  <div class="chip-avatar">{{ resp.nome ? resp.nome.charAt(0).toUpperCase() : '?' }}</div>
+                  <span class="chip-label">{{ resp.nome }}</span>
+                  <button type="button" class="btn-remove-chip" (click)="removerResponsavel(i)">
+                    <i class="bi bi-x"></i>
+                  </button>
+                </div>
+                <p *ngIf="responsaveisSelecionados.length === 0" class="empty-msg">
+                  Nenhum responsável adicionado até o momento.
+                </p>
+              </div>
+            </div>
+          </section>
+          <section class="form-section">
+            <h3><i class="bi bi-chat-left-text"></i> Motivo do Agendamento</h3>
+            <div class="form-group">
+              <textarea formControlName="observacoes" rows="3" placeholder="O que foi planejado para este encontro..."></textarea>
+            </div>
+
+            <div class="privacy-toggle-card"
+                 [class.active]="form.get('privado')?.value"
+                 (click)="form.get('privado')?.setValue(!form.get('privado')?.value)">
+              <div class="icon-wrapper">
+                <i class="bi" [class.bi-unlock-fill]="!form.get('privado')?.value" [class.bi-lock-fill]="form.get('privado')?.value"></i>
+              </div>
+              <div class="text-wrapper">
+                <span class="main-label">Atendimento Privado</span>
+                <span class="sub-label">Se ativado, apenas os participantes poderão ver os detalhes.</span>
+              </div>
+              <label class="custom-switch">
+                <input type="checkbox" formControlName="privado" (click)="$event.stopPropagation()">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </section>
+        </div>
+        <div class="form-footer">
+          <button type="button" class="btn-cancel" (click)="goBack()">Cancelar</button>
+          <button type="submit" class="btn-save" [disabled]="form.invalid || submitting">
+            <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2"></span>
+            {{ isEditMode ? 'Salvar Alterações' : 'Agendar Atendimento' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

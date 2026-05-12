@@ -1,0 +1,66 @@
+<div class="parallax-page full-screen">
+
+  <div class="lava-container">
+      <div class="blob-lava blob-1"
+           [style.transform]="'translate(' + mouseX * 0.04 + 'px,' + mouseY * 0.04 + 'px)'"></div>
+      <div class="blob-lava blob-2"
+           [style.transform]="'translate(' + mouseX * -0.06 + 'px,' + mouseY * -0.06 + 'px)'"></div>
+      <div class="blob-lava blob-3"
+           [style.transform]="'translate(' + mouseX * 0.02 + 'px,' + mouseY * 0.02 + 'px)'"></div>
+    </div>
+
+  <header class="hero-fixed">
+    <div class="main-content-overlay container">
+      <div class="hero-text animate-up">
+        <span class="hero-tag">Painel de Controle</span>
+        <h1 class="display-title">GESTÃO</h1>
+        <p class="hero-subtitle">Administração estratégica do NAAPI de Timóteo</p>
+      </div>
+
+      <div class="bento-grid-gestao" [class.layout-tecnico]="!canManageUsuarios">
+
+        <div class="grid-item main-card animate-up delay-1" (click)="navegar('usuarios')" *ngIf="canManageUsuarios">
+          <div class="card-glass">
+            <div class="card-bg-icon"><i class="bi bi-universal-access"></i></div>
+            <div class="card-info">
+              <span class="tag">Acesso</span>
+              <h3>Usuários & Permissões</h3>
+              <p>Configure a equipe e níveis de segurança.</p>
+              <div class="btn-explore-simple">Acessar <i class="bi bi-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-options">
+
+          <div class="grid-item mini-card animate-up delay-2" (click)="navegar('diagnosticos')" *ngIf="canManageSystem">
+            <div class="card-glass accent-blue">
+              <div class="icon-box"><i class="bi bi-clipboard2-pulse"></i></div>
+              <h3>CID & Diagnósticos</h3>
+            </div>
+          </div>
+
+          <div class="grid-item mini-card animate-up delay-3" (click)="navegar('tipos-atendimento')" *ngIf="canManageSystem">
+            <div class="card-glass accent-purple">
+              <div class="icon-box"><i class="bi bi-layers"></i></div>
+              <h3>Atendimentos</h3>
+            </div>
+          </div>
+
+          <div class="grid-item wide-card animate-up delay-4" (click)="navegar('cursos')" *ngIf="canManageSystem">
+            <div class="card-glass accent-green">
+              <div class="horizontal-layout">
+                <div class="icon-box"><i class="bi bi-mortarboard"></i></div>
+                <div class="txt">
+                  <h3>Estrutura Acadêmica</h3>
+                  <p>Cursos e Turmas</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </header>
+</div>

@@ -1,0 +1,20 @@
+.custom-select {
+  width: 100%;
+}
+
+.placeholder-text {
+  color: var(--cor-primaria);
+  opacity: 1;
+}
+
+.custom-select--compact {
+  .dropdown-trigger {
+    padding: 6px 32px 6px 10px;
+    font-size: 0.8rem;
+  }
+
+  .dropdown-item-custom {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+}
